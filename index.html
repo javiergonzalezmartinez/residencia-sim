@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Achaque mate</title>
+<meta name="description" content="Juego de gestión y humor: dirige residencias de mayores en ocho pueblos y cura achaques absurdos con máquinas todavía más absurdas.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Achaque mate">
+<meta property="og:description" content="Ocho pueblos, diez achaques imposibles y una residencia por montar.">
+<meta property="og:image" content="https://javiergonzalezmartinez.github.io/residencia-sim/capturas/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a45">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Crect x='-20' y='-20' width='40' height='40' rx='9' fill='%230f5a45'/%3E%3Cellipse rx='14' ry='9' fill='%23cf8a2e'/%3E%3Cellipse cx='-3' cy='-2' rx='8' ry='4' fill='%23e6ad55'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500..800&family=Nunito+Sans:wght@400..800&display=swap">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<canvas id="mapa" tabindex="0" aria-label="Vista de la residencia. Toca una persona, una sala o un objeto para ver sus datos."></canvas>
+
+<header id="marcador" hidden>
+  <button class="dato" id="m-caja" data-panel="gestion"><small>Dinero</small><b id="v-caja"></b></button>
+  <button class="dato" id="m-fama" data-panel="objetivos"><small>Fama</small><b id="v-fama"></b><i class="barra"><i id="b-fama"></i></i></button>
+  <button class="dato" id="m-res" data-panel="residentes"><small>Residentes</small><b id="v-res"></b></button>
+  <div class="dato"><small id="v-hora"></small><b id="v-mes"></b><i class="barra"><i id="b-dia"></i></i></div>
+  <button class="dato ico" data-menu="1" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+</header>
+<button id="metas" hidden aria-label="Objetivos del pueblo"></button>
+<p id="mega" aria-live="off"></p>
+<div id="reto" hidden></div>
+<button id="consejo" hidden><span id="c-cara"></span><span id="c-tx"></span></button>
+
+<div id="ritmo" role="group" aria-label="Velocidad" hidden>
+  <button data-v="0" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button data-v="1" aria-label="Velocidad normal"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+  <button data-v="2.5" aria-label="Velocidad rápida"><svg viewBox="0 0 24 24"><path d="M4 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button>
+  <button data-v="6" aria-label="Velocidad máxima"><svg viewBox="0 0 24 24"><path d="M2 6l7 6-7 6zM9 6l7 6-7 6zM16 6l7 6-7 6z"/></svg></button>
+</div>
+
+<div id="obra" hidden>
+  <div class="obra-info"><b id="o-nom"></b><span id="o-msg"></span></div>
+  <p id="o-ayuda"></p>
+  <div class="obra-bot">
+    <button id="o-salir">Dejarlo</button>
+    <button id="o-girar">Girar</button>
+    <button id="o-sitio">Busca tú</button>
+    <button id="o-poner" class="fuerte">Construir</button>
+  </div>
+</div>
+
+<section id="hoja" hidden aria-label="Panel">
+  <div class="hoja-cab"><h2 id="h-tit"></h2><button id="h-x" aria-label="Cerrar panel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  <div id="h-tabs" class="tabs"></div>
+  <div id="h-cu"></div>
+</section>
+
+<nav id="menu" hidden>
+  <button data-panel="construir"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Construir</button>
+  <button data-panel="personal"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 21c0-5 4-8 9-8s9 3 9 8z"/></svg>Personal</button>
+  <button data-panel="residentes"><svg viewBox="0 0 24 24"><path d="M12 21S3 15 3 8.500A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 9 2C21 15 12 21 12 21z"/></svg>Residentes</button>
+  <button data-panel="gestion"><svg viewBox="0 0 24 24"><path d="M3 21V11h4v10zM10 21V4h4v17zM17 21v-7h4v7z"/></svg>Gestión</button>
+  <button data-panel="objetivos"><svg viewBox="0 0 24 24"><path d="M5 2h2v20H5zM8 3h12l-3 5 3 5H8z"/></svg>Objetivos<i id="n-avisos" hidden></i></button>
+</nav>
+
+<div id="comarca" hidden><div class="com-cab"><h2>Elige pueblo</h2><button data-portada="1">Portada</button></div><div id="com-mapa"></div></div>
+<div id="telon"><div id="carta" role="dialog" aria-modal="true" aria-labelledby="c-tit"></div></div>
+<div id="tostada" role="status" aria-live="polite"></div>
+<noscript>Este juego necesita JavaScript.</noscript>
+
+<script src="js/datos.js"></script>
+<script src="js/muebles.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/dibujo.js"></script>
+<script src="js/retratos.js"></script>
+<script src="js/pueblos.js"></script>
+<script src="js/musica.js"></script>
+<script src="js/escena.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>

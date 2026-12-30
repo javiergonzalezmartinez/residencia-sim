@@ -1,0 +1,39 @@
+/* El mapa de la comarca: ocho pueblos y un camino */
+const Pueblos = (() => {
+  'use strict';
+  // Dónde cae cada pueblo en el mapa, de abajo arriba
+  const PUNTOS = [[104, 1085], [284, 985], [102, 868], [288, 745], [106, 628], [286, 512], [108, 385], [214, 226]];
+  const casa = (x, y, w, h, t = '#d9704a') => `<path d="M${x} ${y}v-${h}l${w / 2} -${h * .42}l${w / 2} ${h * .42}v${h}z" fill="#fffdf6"/><path d="M${x + w} ${y}v-${h}l${w * .5} -${h * .16}v${h}z" fill="#e4dfd0"/><path d="M${x - 2} ${y - h + 1}l${w / 2 + 2} -${h * .46}l${w * .5} -${h * .16}l${w / 2 + 2} ${h * .46}l-${w * .5} ${h * .16}l-${w / 2} -${h * .42}z" fill="${t}"/><rect x="${x + w * .34}" y="${y - h * .52}" width="${w * .3}" height="${h * .52}" rx="${w * .15}" fill="#14614a"/>`;
+  const grupo = i => { const L = [[-46, 6, 26, 24], [18, 4, 24, 22], [-22, 12, 28, 30], [6, 20, 22, 20], [-52, 24, 22, 18], [34, 20, 20, 18]]; return (i % 2 ? `<path d="M-6 -14v-48l9 -12l9 12v48z" fill="#fffdf6"/><path d="M12 -14v-48l7 -3v48z" fill="#e4dfd0"/><circle cx="3" cy="-50" r="4" fill="#1f51a5"/>` : `<rect x="-4" y="-62" width="15" height="50" fill="#fffdf6"/><path d="M-6 -62l9.500 -13l9.500 13z" fill="#1f51a5"/>`) + L.map(([x, y, w, h], j) => casa(x, y, w, h, ['#d9704a', '#c95f3b', '#e08558'][(i + j) % 3])).join(''); };
+  // El emblema de cada pueblo
+  const EMB = [
+    '<path d="M-13 5a14 14 0 1 0 17 -17a11 11 0 1 1 -17 17z" fill="#ffe28a"/><text x="4" y="-4" font-size="13">z</text>',
+    '<ellipse rx="15" ry="9.500" fill="#cf8a2e"/><ellipse cx="-3" cy="-2" rx="9" ry="4" fill="#e6ad55"/><path d="M-6 3l2 2M4 4l2 -1M7 -3l1 2" stroke="#8a5216" stroke-width="2"/>',
+    '<path d="M-14 -7h28v5h-28z" fill="#c2246c"/><path d="M-12 -2v11M-7 -2v11M-2 -2v11M3 -2v11M8 -2v11M12 -2v11" stroke="#c2246c" stroke-width="2.600"/>',
+    '<path d="M-15 -4q7 -9 14 -2t14 -3M-15 5q7 -9 14 -2t14 -3" stroke="#1f8fc0" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    '<rect x="-13" y="-11" width="26" height="22" rx="2" fill="#fff" stroke="#8a5bb5" stroke-width="3"/><circle cx="-4" cy="-1" r="4" fill="#eab98f"/><circle cx="5" cy="1" r="3" fill="#d29a6c"/><path d="M-10 9q6 -7 12 0q4 -5 8 0z" fill="#8a5bb5"/>',
+    '<g fill="#cdeef7" stroke="#1b7a5e" stroke-width="3.500"><circle cx="-8" r="7"/><circle cx="8" r="7"/></g>',
+    '<text x="0" y="10" font-size="34" text-anchor="middle" fill="#8a5bb5">«»</text>',
+    '<path d="M-15 8l-3 -18l9 8l9 -13l9 13l9 -8l-3 18z" fill="#f0b429"/><path d="M-15 8h30v4h-30z" fill="#d99a16"/>'
+  ];
+  const estrella = (x, y, on, r = 9) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1); } return `<path d="${d}z" fill="${on ? '#f0b429' : '#ffffff'}" stroke="${on ? '#b97e00' : '#9fb0a6'}" stroke-width="1.500"/>`; };
+  const arbol = (x, y, s = 1, c = '#5f9a4d') => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="12" ry="4" fill="#0002"/><rect x="-2" y="-8" width="4" height="11" fill="#8a5a36"/><circle cy="-17" r="11" fill="${c}"/><circle cx="-6" cy="-12" r="8" fill="${c}"/><circle cx="6" cy="-13" r="8" fill="#6fae5a"/></g>`;
+  function fondo() {
+    let s = `<rect width="390" height="1190" fill="#dfe6b2"/><path d="M0 0h390v196c-50 20-70-20-120-12s-60 54-130 44-90-40-140-20z" fill="#7cc6e0"/><path d="M0 196c50-20 80 12 140 22s80-36 130-44 70 32 120 12v22c-50 20-74-18-118-12s-66 56-134 46S50 204 0 222z" fill="#f3e3b4"/><path d="M0 30q20-10 40 0t40 0M250 60q20-10 40 0t40 0M60 90q20-10 40 0t40 0M290 120q20-10 40 0M150 40q16-8 32 0t32 0M20 140q16-8 32 0t32 0" stroke="#b6e2f0" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="M390 640c-70 0-92 34-78 76s-6 86 20 112 40 8 58 12z" fill="#7cc6e0"/><path d="M390 640c-70 0-92 34-78 76s-6 86 20 112 40 8 58 12v12c-24 0-50 2-72-18s-2-70-18-108 10-90 90-90z" fill="#f3e3b4"/>`;
+    s += `<path d="M-10 958c60-26 110 20 170 6s90-54 150-44 60 40 100 20" stroke="#7cc6e0" stroke-width="22" fill="none"/><path d="M-10 958c60-26 110 20 170 6s90-54 150-44 60 40 100 20" stroke="#a9dcee" stroke-width="7" fill="none" stroke-dasharray="26 30"/>`;
+    s += [[8, 800, 74, '#b9c98a'], [52, 792, 92, '#a9bd7c'], [128, 806, 70, '#c3d197'], [2, 318, 86, '#9db488'], [62, 306, 104, '#8aa577'], [140, 322, 74, '#a9be92']].map(([x, y, h, c]) => `<path d="M${x} ${y}l${h * .62} -${h}l${h * .62} ${h}z" fill="${c}"/><path d="M${x + h * .62} ${y - h}l-${h * .15} ${h * .24}l${h * .12} -${h * .05}l${h * .08} ${h * .1}l${h * .1} -${h * .29}z" fill="#fff"/>`).join('');
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) s += `<circle cx="${18 + i * 17 + (j % 2) * 8}" cy="${1140 + j * 13}" r="5" fill="${(i + j) % 3 ? '#86ad4e' : '#76a043'}"/>`;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) s += `<g transform="translate(${214 + i * 17} ${560 + j * 15})"><path d="M0 0v9" stroke="#5f8f3a" stroke-width="2"/><circle r="5" fill="#f7c531"/><circle r="2.200" fill="#7a4f2c"/></g>`;
+    s += [[330, 1080, 1.1], [356, 1110, 1], [306, 1120, .9], [200, 1060, .9], [30, 1010, 1], [186, 905, 1], [342, 895, 1], [20, 730, 1], [48, 705, .9], [178, 690, 1], [200, 780, .9], [336, 600, 1.1], [360, 622, .9], [24, 520, 1], [50, 498, 1.1], [190, 440, .9], [336, 420, 1], [364, 440, 1.1], [306, 330, .9], [344, 300, 1], [24, 262, .9], [370, 232, .9], [196, 585, .8]].map(([x, y, q], i) => arbol(x, y, q, i % 3 ? '#5f9a4d' : '#7fa94a')).join('');
+    s += `<g transform="translate(322 90)"><path d="M-24 0h48l-9 13h-30z" fill="#e2402f"/><path d="M0 -2v-44l24 40z" fill="#fff"/><path d="M-3 -6v-34l-18 34z" fill="#f7efd8"/></g><g transform="translate(362 716) scale(.7)"><path d="M-24 0h48l-9 13h-30z" fill="#1f51a5"/><path d="M0 -2v-44l24 40z" fill="#fff"/></g>`;
+    const P = [[104, 1190], ...PUNTOS]; let d = `M${P[0]}`; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [x, y] = P[i], m = (b + y) / 2; d += `C${a} ${m} ${x} ${m} ${x} ${y}`; } return s + `<path d="${d}" stroke="#c99b3f" stroke-width="17" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#f3cf7a" stroke-width="12" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="7 9"/>`;
+  }
+  // progreso: estrellas por pueblo; hasta: último pueblo abierto
+  function mapa(niveles, prog, hasta) {
+    const pct = (v, t) => (v / t * 100).toFixed(2) + '%';
+    return `<svg viewBox="0 0 390 1190" aria-hidden="true">${fondo()}${PUNTOS.map(([x, y], i) => { const ab = i <= hasta; return `<g transform="translate(${x} ${y}) scale(${i === 7 ? 1.2 : 1})" ${ab ? '' : 'opacity=".62"'}><ellipse cy="22" rx="66" ry="17" fill="${ab ? '#c7d98a' : '#cfd3bd'}"/>${ab ? grupo(i) : `<g style="filter:grayscale(.85)">${grupo(i)}</g>`}<g transform="translate(46 -46)"><circle r="21" fill="#fff" stroke="${ab ? '#0f5a45' : '#8f9c95'}" stroke-width="3.500"/>${ab ? EMB[i] : '<rect x="-9" y="-3" width="18" height="14" rx="3" fill="#8f9c95"/><path d="M-5 -3v-4a5 5 0 0 1 10 0v4" stroke="#8f9c95" stroke-width="3" fill="none"/>'}</g></g>`; }).join('')}</svg>` +
+      PUNTOS.map(([x, y], i) => { const ab = i <= hasta, e = prog[i] || 0, sig = i === hasta && !e; return `<button class="pueblo ${ab ? '' : 'cerrado'} ${sig ? 'sig' : ''}" data-pueblo="${i}" style="left:${pct(x, 390)};top:${pct(y + (i === 7 ? 44 : 38), 1190)}" ${ab ? '' : 'disabled'} aria-label="${niveles[i].n}${ab ? e ? `, ${e} de 3 estrellas` : ', sin terminar' : ', cerrado'}"><b>${i + 1}. ${niveles[i].n}</b>${ab ? `<svg viewBox="0 0 66 22" aria-hidden="true">${[0, 1, 2].map(j => estrella(11 + j * 22, 11, j < e)).join('')}</svg>` : ''}</button>`; }).join('');
+  }
+  return { mapa, estrella, PUNTOS, emblema: i => `<svg viewBox="-20 -20 40 40" aria-hidden="true">${EMB[i] || EMB[7]}</svg>` };
+})();
