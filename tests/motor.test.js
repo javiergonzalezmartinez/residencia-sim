@@ -100,7 +100,7 @@ test('Reme solo pide lo que se puede contratar o construir en ese pueblo', () =>
 
 test('las historias de vecinos empiezan, se resuelven y pagan una sola vez', () => {
   assert.equal(D.CUENTOS.length, D.VECINOS.length); const base = M.guardar(jugar(4, 3, 4)); for (let v = 0; v < D.CUENTOS.length; v++) {
-    const S = M.cargar(base); S.final = ''; S.sigue = 1; S.tuto = -1; S.caja = 60000; const p = S.res.find(r => r.est !== 'fuera' && !r.esp); p.vec = v; p.f = D.VECINOS[v][2] == null ? p.f : D.VECINOS[v][2]; S.cu = { a: null, h: {}, esp: 0, llama: p.id }; const h0 = S.caja; p.hab = p.hab || 1;
+    const S = M.cargar(base); S.final = ''; S.sigue = 1; S.tuto = -1; S.caja = 60000; const p = S.res.find(r => r.est !== 'fuera' && !r.esp); p.vec = v; p.f = D.VECINOS[v][2] == null ? p.f : D.VECINOS[v][2]; S.cu = { a: null, h: {}, x: {}, cola: [], esp: 0, llama: p.id, cruce: -1 }; const h0 = S.caja; p.hab = p.hab || 1;
     assert.ok(M.atiende(S, p)); assert.ok(M.SUCESOS.cuentoA.tx(S).length > 20); M.decidir(S, 0); let g = 0; while (S.suceso !== 'cuentoF' && g++ < 4000) {
       const e = M.encargo(S), a = S.cu.a; assert.ok(a, 'se ha perdido la historia ' + v); if (a.c.length) M.mira(S, a.c[0].id); else if (e && e.ir) { const [c, , t] = e.ir, o = c && D.SALAS[t] ? M.buscaSitio(S, t) : null; if (o) M.construir(S, 'sala', o); else if (!D.SALAS[t]) for (let i = 0; i < 40; i++) M.construir(S, 'obj', { t, x: 5 + i % 9, y: 6 + (i / 9 | 0) }); else for (const q of S.salas.filter(s => s.t === 'siesta' || s.t === 'gim')) M.demoler(S, q.id); }
       else for (const q of [...S.res, ...S.plant]) if (M.pregunta(S, q)) break; if (S.suceso && S.suceso !== 'cuentoF') { M.decidir(S, 0); continue; } if (S.suceso) break; S.juego = null; S.duelo = null; S.reto = null; S.final = ''; for (const r of S.res) { r.sat = 80; r.com = r.cui = 90; } M.paso(S, .1);
@@ -118,7 +118,7 @@ test('las historias de dos se resuelven y vuelven unos meses después, si siguen
       else { let ya = 0; for (const r of [...S.res, ...S.plant]) { const d = M.pregunta(S, r); if (d) { assert.ok(!/[{|}\[\]]/.test(d), d); ya = 1; break; } } if (!ya) M.paso(S, .1); } if (S.suceso && S.suceso !== 'cuentoF') M.decidir(S, 0); S.juego = S.duelo = S.reto = null; S.final = ''; for (const r of [p, q]) { r.sat = 80; r.acc = r.acc === 'sale' ? '' : r.acc; }
     }
     assert.equal(S.suceso, 'cuentoF', c.ti); M.decidir(S, op); assert.equal(S.suceso, 'cuentoR'); assert.equal(S.cu.x[i].op, op); assert.equal(S.cu.cola.length, 1); M.decidir(S, 0); const X = M.cargar(M.guardar(S)), m0 = X.mes, dm = c.op[op][2].m;
-    for (let k = 0; k < 4000 && X.suceso !== 'cruce'; k++) { M.paso(X, .1); if (X.suceso && X.suceso !== 'cruce') M.decidir(X, 0); X.juego = X.duelo = X.reto = X.visita = null; X.final = ''; X.caja = 6e4; X.cu.llama = 0; X.cu.esp = 1e9; X.adi = 0; for (const r of X.res) { r.sat = Math.max(r.sat, 70); r.ach = null; } } assert.equal(X.suceso, 'cruce', c.ti); assert.equal(X.mes - m0, dm); assert.ok(!/[{|}\[\]]/.test(X.info.tx + X.info.nota)); assert.ok(X.info.tx.length > 60 && X.info.nota); M.decidir(X, 0); assert.equal(X.cu.cola.length, 0);
+    for (let k = 0; k < 4000 && X.suceso !== 'cruce'; k++) { M.paso(X, .1); if (X.suceso && X.suceso !== 'cruce') M.decidir(X, 0); X.juego = X.duelo = X.reto = X.visita = null; X.final = ''; X.caja = 6e4; X.cu.llama = 0; X.cu.esp = 1e9; X.adi = 0; for (const r of X.res) { r.sat = Math.max(r.sat, 70); r.ach = null; } } assert.equal(X.suceso, 'cruce', c.ti); assert.ok(X.mes - m0 >= dm && X.mes - m0 <= dm + 1, c.ti); assert.ok(!/[{|}\[\]]/.test(X.info.tx + X.info.nota)); assert.ok(X.info.tx.length > 60 && X.info.nota); M.decidir(X, 0); assert.equal(X.cu.cola.length, 0);
     if (!i) { const Y = M.cargar(M.guardar(S)); Y.res = Y.res.filter(r => r.id !== q.id); for (let k = 0; k < 3000; k++) { M.paso(Y, .1); assert.notEqual(Y.suceso, 'cruce'); if (Y.suceso) M.decidir(Y, 0); Y.juego = Y.duelo = Y.reto = null; Y.final = ''; } }
   }
 });
@@ -163,6 +163,12 @@ test('el tiempo es estable, llueve en su época y la lluvia vacía el patio', ()
 
 test('decorar cuesta, se guarda, sigue al reformar y sube el ánimo', () => {
   const S = M.nueva(1, 3); S.caja = 1e4; pon(S, 'dorm', 'dorm', 'consulta'); const [a, b] = S.salas.filter(o => o.t === 'dorm'), c = S.caja, est = { p: 'rosa', s: 'nogal', c: 'gatos' }, n = M.precioEstilo(S, a.id, a.est, est); assert.equal(n, 60 + 40 + a.w * a.h * 7); assert.equal(M.decorar(S, a.id, est), ''); assert.equal(S.caja, c - n); assert.deepEqual(a.est, est); assert.equal(M.precioEstilo(S, a.id, a.est, est), 0); assert.equal(M.decorar(S, a.id, est, 1), ''); assert.deepEqual(b.est, est); assert.equal(M.decorar(S, 0, { z: 'madera' }), ''); const X = M.cargar(M.guardar(S)); assert.deepEqual(X.salas.find(o => o.id === a.id).est, est); assert.equal(X.pas.z, 'madera'); const q = { ...a }; M.demoler(S, 'sala', a.id, true); assert.equal(M.construir(S, 'sala', q), ''); assert.deepEqual(S.salas.at(-1).est, est); S.caja = 5; assert.match(M.decorar(S, b.id, { p: 'cal' }), /dinero/); M.estilo(S, b.id, {}); assert.equal(b.est, undefined);
+});
+
+test('entre una carta y la siguiente hay un respiro, salvo lo que es consecuencia o tiene hora', () => {
+  const CON = /^(resultado|cuento|adiosR|f_uvas|f_sanjuan|f_verbena|quejas)/; let n = 0, juntas = 0; for (const nivel of [3, 7, 11]) { const S = M.nueva(nivel, 4, { tranq: 1 }); S.caja = 1e6; pon(S, 'cocina', 'comedor', 'consulta', 'salon', 'dorm', 'dorm', 'dorm', 'dorm', 'bano'); contrata(S, 'coc', 'aux', 'aux', 'san', 'man', 'art'); let t = 0, ult = -99;
+    for (let i = 0; i < M.DIA * 9 * 10; i++) { M.paso(S, .1); t += .1; S.caja = 1e6; S.final = ''; if (S.juego) { M.finJuego(S, 3); ult = t; } if (S.duelo) { M.finDuelo(S, 8); ult = t; } if (S.suceso) { const k = S.suceso; if (!CON.test(k)) { n++; if (t - ult < M.HUECO - .3) juntas++; } M.decidir(S, 0); ult = t; } } }
+  assert.ok(n > 20, 'pocas cartas: ' + n); assert.equal(juntas, 0);
 });
 
 test('en modo tranquilo no hay quiebra', () => { const S = M.nueva(1, 2, { tranq: 1 }); S.caja = -9e4; corre(S, 400); assert.equal(S.final, ''); assert.equal(M.estrellas(S), 1); });

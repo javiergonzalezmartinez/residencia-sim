@@ -6,7 +6,7 @@
   const { ACHAQUES, SALAS, DESTINOS, PERCANCES, FIESTAS, DISFRACES, FUNCION, VECINOS, GENTE } = D, { G, SUCESOS, DIA, euros, hora, esNoche, mesDe, estacion, quien, cuenta, cuantos, efecto, aviso, conF, parada, entrada, rects, lanza, satisfaccion, raciones, puertaDe, mueblesDe } = M;
   const { azar, uno, lim, mayor, soltar, irA, mover, pasear, mancha, resultado, visita, nuevoAchaque, guardaComida, gastar, casa } = M._;
   const animar = (S, sat, oci = 0) => casa(S).forEach(r => { r.sat = lim(r.sat + sat, 0, 100); r.oci = lim(r.oci + oci, 0, 100); }), fama = (S, n) => { S.fama = lim(S.fama + n, 0, 100); }, suma = (S, k, n = 1) => { S.cuentas[k] = (S.cuentas[k] || 0) + n; };
-  const libreDeLios = S => !S.suceso && !S.juego && !S.duelo && !S.reto && !S.visita && !S.via.est && !S.palomas.length;
+  const libreDeLios = S => !S.suceso && !S.juego && !S.duelo && !S.reto && !S.visita && !S.via.est && !S.palomas.length, sinPrisa = S => libreDeLios(S) && M.libre(S);
   // Una casilla cualquiera del edificio a la que se pueda llegar
   function celda(S) { const m = S.M, e = entrada(S), c = m.campo(e.x | 0, e.y | 0); for (let i = 0; i < 60; i++) { const [x, y, w, h] = uno(S, rects(S)), a = x + Math.floor(azar(S) * w), b = y + Math.floor(azar(S) * h), k = m.N(a, b); if (c[k] >= 0 && !m.tapa[k]) return { x: a + .5, y: b + .5 }; } return { x: e.x, y: e.y - 2 }; }
 
@@ -76,8 +76,8 @@
   SUCESOS.f_uvas = { q: 'reme', ti: 'Nochevieja', tx: () => 'Doce uvas, doce campanadas y un reloj que va a su aire. Toca cada uva justo cuando suene.', op: [['¡Que suenen!', S => { S.juego = { t: 'uvas' }; }], ['Acostarse a las nueve', S => { animar(S, 2, 0); }]] };
   function fiestas(S) {
     if (!conF(S, 'fiestas') || casa(S).length < 4 || !libreDeLios(S)) return; const h = hora(S), k = FIESTAS[mesDe(S)] || (S.def.festivo ? ['verbena', 'carnaval', 'feria', 'torrijas'][S.mes % 4] : '');
-    if (k && S.fiestaMes !== S.mes && h >= ({ uvas: 20.5, sanjuan: 20, verbena: 19 }[k] || 10.6) && !esNoche(S)) { S.fiestaMes = S.mes; S.tSuc = Math.max(S.tSuc, DIA * .5); return lanza(S, k === 'feria' ? 'feria' : 'f_' + k); }
-    if (S.cumple && h > 12.4 && h < 20) { const p = quien(S, S.cumple); if (!p || p.est === 'fuera') { S.cumple = 0; return; } return lanza(S, 'cumple'); }
+    if (k && S.fiestaMes !== S.mes && (M.libre(S) || h > 18.8) && h >= ({ uvas: 20.5, sanjuan: 20, verbena: 19 }[k] || 10.6) && !esNoche(S)) { S.fiestaMes = S.mes; S.tSuc = Math.max(S.tSuc, DIA * .5); return lanza(S, k === 'feria' ? 'feria' : 'f_' + k); }
+    if (!M.libre(S)) return; if (S.cumple && h > 12.4 && h < 20) { const p = quien(S, S.cumple); if (!p || p.est === 'fuera') { S.cumple = 0; return; } return lanza(S, 'cumple'); }
     if (S.amor && S.amor.f < 2 && S.mes >= S.amor.mes && h > 16 && h < 20) { const a = quien(S, S.amor.a), b = quien(S, S.amor.b); if (!a || !b || a.fuera2 || b.fuera2) { S.amor = null; return; } if (a.est !== 'fuera' && b.est !== 'fuera') { S.dato = a.id; lanza(S, S.amor.f ? 'boda' : 'romance'); } }
   }
   SUCESOS.cumple = { q: 'emp', pre: S => { S.dato = S.cumple; S.cumple = 0; const p = quien(S, S.dato); if (p) p.edad++; }, tx: S => { const p = quien(S, S.dato); return p ? `Cumple ${p.edad} años. Dice que no quiere nada. Lo ha dicho ocho veces, cada vez más alto.` : 'Se ha comido la tarta y se ha ido.'; }, op: S => { const p = quien(S, S.dato), n = p ? p.edad : 80; return [[`Tarta con ${n} velas (120 €)`, S => tarta(S, 1)], ['Tarta con una vela (50 €)', S => tarta(S, 0)], ['Cantar y ya', S => { const p = quien(S, S.dato); if (p) p.sat = lim(p.sat + 5, 0, 100); }]]; } };
@@ -154,7 +154,7 @@
   };
   function torneo(S, k, g, tx) { suma(S, 'torneos'); if (g) { S.torneos++; S.cuentas['t_' + k] = 1; S.caja += 1000; fama(S, 5); animar(S, 7, 40); S.regalos.trofeo = (S.regalos.trofeo || 0) + 1; } else { fama(S, -1.5); animar(S, 2, 30); } resultado(S, 'ladrillo', g ? 'Ha ganado tu equipo' : 'Gana Ladrillo', tx + (g ? ' El trofeo es tuyo. El chándal, no. Hay 1.000 € y una vitrina que llenar.' : ' El chándal ha sido decisivo.')); }
   const TOPE = { funcion: 4, baile: 16, uvas: 12, bingo: 1, petanca: 30, domino: 8 };
-  function finJuego(S, n) { const j = S.juego; if (!j) return; S.juego = null; FIN[j.t](S, Math.round(n), j); }
+  function finJuego(S, n) { const j = S.juego; if (!j) return; M.aliento(S); S.juego = null; FIN[j.t](S, Math.round(n), j); }
   const preguntas = S => { const L = FUNCION.map((_, i) => i), r = []; for (let i = 0; i < 4; i++) r.push(L.splice(Math.floor(azar(S) * L.length), 1)[0]); return r; };
 
   // ---------- Vecinos con historia ----------
@@ -183,7 +183,7 @@
     achaques(S, dt); viajes(S, dt); if (S.suceso) return; noche(S); fiestas(S); if (S.suceso) return;
     for (const k of ['hoguera', 'museo', 'ambu']) if (S[k] > 0) S[k] -= dt; if (S.fiesta <= 0) S.tema = ''; if (S.tarta && (S.tarta.t -= dt) <= 0) S.tarta = null;
     for (const p of S.res) if (p.disf && (p.disT -= dt) <= 0) p.disf = '';
-    if (S.pique && hora(S) > 11 && hora(S) < 19 && libreDeLios(S)) return lanza(S, 'pique');
+    if (S.pique && hora(S) > 11 && hora(S) < 19 && sinPrisa(S)) return lanza(S, 'pique');
     if (S.asc.uso >= 100 && !S.asc.rota) { S.asc.rota = 1; aviso(S, 'El ascensor se ha parado. Hay que subir por las escaleras, y se oye.', 'mal'); }
     if ((S.ticV += dt) > 2) { S.ticV = 0; vecinos(S); tiempo(S); }
   });

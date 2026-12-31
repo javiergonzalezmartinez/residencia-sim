@@ -26,7 +26,7 @@
     S.adi = 0; S.adiMes = S.mes; S.adios = { nom: r.nom, f: r.f, edad: r.edad, vec: r.vec, look: r.look, mes: S.mes, ob: 0 }; S.memoria.push(S.adios); S.carta = { m: S.mes + 1, nom: r.nom, i: Math.floor(azar(S) * D.CARTAS.length) }; S.fiesta = 0; S.tRes = Math.min(S.tRes, 6); S.suceso = 'adios';
   }
   G.paso.push(S => {
-    if (!S.adi && !S.carta || S.suceso || S.reto || S.juego || S.duelo || S.visita || S.abre) return; const h = M.hora(S);
+    if (!S.adi && !S.carta || S.suceso || S.reto || S.juego || S.duelo || S.visita || S.abre || !M.libre(S)) return; const h = M.hora(S);
     if (S.adi) { const r = quien(S, S.adi); if (S.sinAdios || !r || !puede(S, r)) { S.adi = 0; return; } if (h > 8.5 && h < 13 && S.via.est !== 'fuera' && S.via.est !== 'reune') despide(S, r); }
     else if (S.mes >= S.carta.m && h > 11 && h < 18) { if (S.sinAdios) S.carta = null; else S.suceso = 'carta'; }
   });

@@ -415,7 +415,9 @@ const Motor = (() => {
   };
   function lanza(S, k) { const d = SUCESOS[k]; if (d.pre) d.pre(S); S.suceso = k; }
   const opciones = (S, k = S.suceso) => { const d = SUCESOS[k]; return typeof d.op === 'function' ? d.op(S) : d.op; };
-  function decidir(S, i) { const d = SUCESOS[S.suceso]; if (!d) return; const L = opciones(S); S.suceso = ''; (L[i] || L[0])[1](S); }
+  // Un respiro entre una carta y la siguiente. Lo que es consecuencia directa de una decisión no espera
+  const HUECO = 20, aliento = S => { S.hueco = HUECO; }, libre = S => !(S.hueco > 0);
+  function decidir(S, i) { const d = SUCESOS[S.suceso]; if (!d) return; const L = opciones(S); aliento(S); S.suceso = ''; (L[i] || L[0])[1](S); }
   function resultado(S, q, ti, tx) { S.info = { q, ti, tx }; if (S.suceso) S.pend = 1; else S.suceso = 'resultado'; }
   function visita(S, quienEs) {
     const e = entrada(S), M = S.M, c = M.campo(e.x | 0, e.y | 0), L = []; for (const o of S.salas) { const p = puertaDe(o); if (p && c[M.N(p.fx, p.fy)] >= 0) L.push({ x: p.fx + .5, y: p.fy + .5, o: o.id }); }
@@ -474,7 +476,7 @@ const Motor = (() => {
     if (p.dieta && conDieta(S) > dietistas(S) && azar(S) < .5) { p.sat = lim(p.sat - 5, 0, 100); efecto(S, p.x, p.y, DIETAS[p.dieta].q, 'mal'); }
   }
   function manzanilla(S, p) { if (!(p.bar > 0)) return false; p.bar = Math.max(0, p.bar - 50); S.caja -= 5; efecto(S, p.x, p.y, p.bar ? 'Manzanilla' : 'Mano de santo', 'cura'); if (!p.bar && S.reto && S.reto.t === 'barriga') S.reto.ok++; return true; }
-  function finDuelo(S, doradas) {
+  function finDuelo(S, doradas) { aliento(S);
     const r = S.duelo; if (!r) return; S.duelo = null; const e = S.plant.filter(p => p.p === 'coc').sort((a, b) => b.hab - a.hab)[0], extra = e ? Math.ceil(e.hab / 2) : 0, n = doradas + extra, g = n > r.rival; if (g) { S.duelos++; S.caja += 1500; S.fama = lim(S.fama + 5, 0, 100); } else S.fama = lim(S.fama - 2, 0, 100);
     resultado(S, 'ladrillo', g ? 'Ha ganado tu cocina' : 'Gana Ladrillo', `Tú, ${doradas} doradas${e ? ` y ${extra} de propina por la mano de ${e.nom}` : ''}. Yo, ${r.rival}. ` + (g ? 'El jurado ha pedido la receta. Mi primo también. Toma tus 1.500 €.' : 'El secreto es la bechamel. Y el primo.'));
   }
@@ -507,7 +509,7 @@ const Motor = (() => {
     const b = bloque(S), D = S.salas.filter(o => o.t === 'dia'); if (b !== c.blo) { if (c.blo >= 0) cierraTaller(S, D); c.blo = b; c.dur = c.mon = 0; }
     if (b >= 0 && U.length) { c.dur += dt; if (D.some(o => { const e = o.pocc[0] && quien(S, o.pocc[0]); return e && e.est === 'usa'; })) c.mon += dt; }
     if (c.usu.some(u => u.conf < 12)) { const u = c.usu.find(x => x.conf < 12); c.usu.splice(c.usu.indexOf(u), 1); aviso(S, u.nom + ' se da de baja del centro de día.', 'mal'); S.fama = lim(S.fama - .8, 0, 100); }
-    if (c.tq <= 0 && !S.suceso && !S.reto && b >= 0) { const p = U.find(x => { const u = deUsuario(S, x); return u && u.conf >= 80 && x.acc !== 'servicio'; }); if (p) { c.tq = DIA * .8; S.dato = p.id; lanza(S, 'quedarse'); } }
+    if (c.tq <= 0 && !S.suceso && !S.reto && b >= 0 && libre(S)) { const p = U.find(x => { const u = deUsuario(S, x); return u && u.conf >= 80 && x.acc !== 'servicio'; }); if (p) { c.tq = DIA * .8; S.dato = p.id; lanza(S, 'quedarse'); } }
   }
   function cierraTaller(S, D) {
     const c = S.cd, t = c.tal[c.blo], T = TALLERES[t]; if (!T) return; const G = [...S.vis, ...S.res], L = G.filter(p => p.asis > 1), q = c.dur ? c.mon / c.dur : 0, n = L.length, o = D[0], v = t === c.ult ? .6 : 1; c.ult = t; for (const p of G) p.asis = 0; if (!n || !o) return; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; c.falta = q < .15 ? T.quien : '';
@@ -537,7 +539,7 @@ const Motor = (() => {
     const f = tipo === 'yerno' || tipo === 'nieto' && azar(S) < .5 ? 0 : 1, q = parada(S), corto = r.nom.replace(/^(Doña|Don) /, '').split(' ')[0], m = FAMILIAS[tipo].n, p = base(S, { k: 'f', tipo, f, de: r.id, nom: m[0].toUpperCase() + m.slice(1) + ' ' + corto, x: q.x + azar(S) * .6 - .3, y: q.y, look: { pelo: f ? uno(S, ['melena', 'corto', 'mono']) : uno(S, ['corto', 'rizo', 'corto']), tono: r.look.tono, color: Math.floor(azar(S) * 5), ropa: Math.floor(azar(S) * 8) }, fase: 'llega', nota: 3.1, mot: '', pac: tipo === 'yerno' ? 15 : 26, charla: 0, vida: 24, calma: 0, sosp: tipo === 'prima' && azar(S) < .33 ? 1 : 0, col: 0 }); S.fam.push(p); return p;
   }
   function familias(S, dt) {
-    const a = S.fa; if (!conF(S, 'familias') || a.hoy <= 0) return; const f = S.t / DIA; if (f < .06 || esNoche(S)) return; if (a.dom === 1 && !S.suceso && !S.reto) { a.dom = 2; lanza(S, 'domingo'); return; } if (f > .56) { a.hoy = 0; return; }
+    const a = S.fa; if (!conF(S, 'familias') || a.hoy <= 0) return; const f = S.t / DIA; if (f < .06 || esNoche(S)) return; if (a.dom === 1 && !S.suceso && !S.reto && libre(S)) { a.dom = 2; lanza(S, 'domingo'); return; } if (f > .56) { a.hoy = 0; return; }
     if ((a.t -= dt) > 0) return; a.t = a.dom ? 2.4 : 6; a.hoy--; const L = S.res.filter(r => !r.cita && !r.esp && r.est !== 'fuera' && !S.fam.some(q => q.de === r.id)); if (!L.length) return; const r = uno(S, L), z = azar(S); familiar(S, z < .36 ? 'hija' : z < .66 ? 'yerno' : 'prima', r); S.llegaF = 1; if (azar(S) < (a.dom ? .5 : .3)) familiar(S, 'nieto', r);
   }
   function resena(S, p, r) {
@@ -607,7 +609,7 @@ const Motor = (() => {
   const nombre = S => S.nomb || D.CASAS[Math.abs(S.cielo * 7 + (S.nivel === 'libre' ? 5 : S.nivel)) % D.CASAS.length];
   function paso(S, dt) {
     if (S.suceso || S.duelo || S.juego || S.final && !S.sigue) return; if (S.pend) { S.pend = 0; S.suceso = 'resultado'; return; } if (S.pendAch) { S.pendAch = 0; S.dato = S.ach[S.ach.length - 1]; S.suceso = 'nuevo'; return; } if (!S.fx) S.fx = [];
-    if (S.abre) return pasoApertura(S, dt); const f = S.t / DIA, noche = esNoche(S); S.acum.res += dt * S.res.length;
+    if (S.abre) return pasoApertura(S, dt); if (S.hueco > 0) S.hueco -= dt; const f = S.t / DIA, noche = esNoche(S); S.acum.res += dt * S.res.length;
     // llegadas
     if (!noche && f > .02) {
       S.tRes -= dt * (S.def.llegan || 1) * (.35 + S.fama / 62) * lim(2.1 - S.precio * 1.1, .15, 1.5) * (S.def.rival ? lim(1.15 - S.rival / 260, .7, 1.1) : 1);
@@ -621,13 +623,13 @@ const Motor = (() => {
     let seca = 0; for (const o of S.objs) if (OBJETOS[o.t] && OBJETOS[o.t].planta) { const a = o.agua; o.agua = Math.max(0, o.agua - dt / DIA * 42); if (a >= 15 && o.agua < 15) seca = 1; } if (seca) rehacer(S);
     if (S.palomas.length) for (const p of [...S.palomas]) { p.t -= dt; if (p.t <= 0) { p.t = 3 + azar(S) * 5; mancha(S, p.x, p.y); const [x, y, w, h] = uno(S, rects(S)); p.vx = x + azar(S) * w; p.vy = y + azar(S) * h; } if (p.vx != null) { const a = p.vx - p.x, b = p.vy - p.y, l = Math.hypot(a, b); if (l < .1) p.vx = null; else { p.x += a / l * Math.min(l, 5 * dt); p.y += b / l * Math.min(l, 5 * dt); p.dir = a - b > 0 ? 1 : -1; } } if (S.gato && Math.hypot(S.gato.x - p.x, S.gato.y - p.y) < .8) S.palomas.splice(S.palomas.indexOf(p), 1); }
     if (S.gato) pasoGato(S, S.gato, dt);
-    if (S.inv.cur) { const n = S.plant.filter(e => e.acc === 'puesto' && e.est === 'usa' && (lugar(S, e.sit) || {}).t === 'taller'); for (const e of n) S.inv.pts += dt * (.5 + e.hab * .14); if (S.inv.pts >= INVENTOS[S.inv.cur].pts) { const k = S.inv.cur; S.inv.hechos.push(k); S.inv.pts = 0; S.inv.cur = Object.keys(INVENTOS).find(q => !S.inv.hechos.includes(q)) || ''; resultado(S, 'reme', 'Invento terminado: ' + INVENTOS[k].n.toLowerCase(), INVENTOS[k].d); } }
+    if (S.inv.cur) { const n = S.plant.filter(e => e.acc === 'puesto' && e.est === 'usa' && (lugar(S, e.sit) || {}).t === 'taller'); for (const e of n) S.inv.pts += dt * (.5 + e.hab * .14); if (S.inv.pts >= INVENTOS[S.inv.cur].pts && libre(S)) { const k = S.inv.cur; S.inv.hechos.push(k); S.inv.pts = 0; S.inv.cur = Object.keys(INVENTOS).find(q => !S.inv.hechos.includes(q)) || ''; resultado(S, 'reme', 'Invento terminado: ' + INVENTOS[k].n.toLowerCase(), INVENTOS[k].d); } }
     for (const k of ['levante', 'fiesta']) if (S[k] > 0) S[k] -= dt; S.tMeg -= dt; if (S.tMeg <= 0) { S.tMeg = 24 + azar(S) * 20; S.mega = S.salas.some(o => o.cola.length > 5) && azar(S) < .5 ? fresca(S, D.QUEJAS, S.dichas) : fresca(S, D.MEGA, S.dichas); S.dichas.unshift(S.mega); S.dichas.length = Math.min(S.dichas.length, 20); }
     // achaques nuevos: cuando los anteriores ya tienen sala, o si te duermes en los laureles
-    if (!noche && S.res.length >= 2 && S.ach.length < S.def.ach.length && (S.tAch -= dt) <= 0) { const listo = S.ach.every(a => cuenta(S, ACHAQUES[a].sala)); if (listo || S.tAch < -DIA * 1.6) { presenta(S); S.tAch = DIA * .55; return; } }
+    if (!noche && S.res.length >= 2 && S.ach.length < S.def.ach.length && (S.tAch -= dt) <= 0 && libre(S)) { const listo = S.ach.every(a => cuenta(S, ACHAQUES[a].sala)); if (listo || S.tAch < -DIA * 1.6) { presenta(S); S.tAch = DIA * .55; return; } }
     // sucesos
     // Si el pueblo pide duelos, no se hacen de rogar
-    if (!noche && !S.reto && !S.visita && !S.palomas.length && !S.via.est && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { let k = uno(S, L); const me = S.def.meta || {}; if (me.duelos > S.duelos && S.mes >= (S.mesDuelo || 0) && L.includes('duelo')) k = 'duelo'; if (k === 'duelo') S.mesDuelo = S.mes + 3; S.ultSuc = k; lanza(S, k); } }
+    if (!noche && !S.reto && !S.visita && !S.palomas.length && !S.via.est && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && libre(S) && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { let k = uno(S, L); const me = S.def.meta || {}; if (me.duelos > S.duelos && S.mes >= (S.mesDuelo || 0) && L.includes('duelo')) k = 'duelo'; if (k === 'duelo') S.mesDuelo = S.mes + 3; S.ultSuc = k; lanza(S, k); } }
     // peticiones y final de nivel
     if ((S.tObj -= dt) <= 0) {
       S.tObj = .5; if (S.peti && !S.peti.hecha) { const P = PETICIONES[S.peti.k]; if (valorPeticion(S, P.f) >= P.v) { S.peti.hecha = 1; S.caja += P.premio; S.fama = lim(S.fama + 4, 0, 100); resultado(S, S.peti.k, 'Petición cumplida', `Bueno. No está mal. Aquí tienes ${euros(P.premio)} y mi bendición.`); } }
@@ -661,7 +663,7 @@ const Motor = (() => {
   // El hueco del ascensor está reservado desde el principio
   const ponAscensor = (S, a) => { ponObj(S, { t: 'ascensor', x: a.asc[0], y: a.asc[1] }); ponObj(S, { t: 'ascensor', x: a.asc[2], y: a.asc[3] }); };
   // Lo que se añadió después: también completa las partidas guardadas de antes
-  const extras = () => ({ dichas: [], acum: { res: 0, curas: 0, dia: 0, comida: 0 }, fam: [], fa: { hoy: 0, dom: 0, t: 0, pastas: 0, n: 0, suma: 0, cinco: 0, buenas: 0, resenas: [] }, coc: { menu: 'casero', auto: 1, tam: 1, lotes: [{ n: 14, v: DIA * 1.3, m: DIA * 1.3 }], ped: 0, pn: 0, t: 0, platos: 0, sin: 0, tirado: 0, olor: 0, brotes: 0, brote: 0, sinb: 0, mesBar: 0 }, cd: { ruta: 'barrio', vans: 1, tal: ['gimnasia', 'manual'], usu: [], est: 'base', t: 0, hoy: 0, blo: -1, dur: 0, mon: 0, ult: '', falta: '', tq: 0, vecinos: 0 }, duelo: null, duelos: 0, juego: null, cuentas: {}, regalos: {}, asc: { uso: 0, rota: 0 }, bodas: 0, fiestas: 0, ...Object.assign({}, ...G.extras.map(g => g())) }); // edi: 1 si la partida ya es de este tamaño de edificio
+  const extras = () => ({ hueco: 0, dichas: [], acum: { res: 0, curas: 0, dia: 0, comida: 0 }, fam: [], fa: { hoy: 0, dom: 0, t: 0, pastas: 0, n: 0, suma: 0, cinco: 0, buenas: 0, resenas: [] }, coc: { menu: 'casero', auto: 1, tam: 1, lotes: [{ n: 14, v: DIA * 1.3, m: DIA * 1.3 }], ped: 0, pn: 0, t: 0, platos: 0, sin: 0, tirado: 0, olor: 0, brotes: 0, brote: 0, sinb: 0, mesBar: 0 }, cd: { ruta: 'barrio', vans: 1, tal: ['gimnasia', 'manual'], usu: [], est: 'base', t: 0, hoy: 0, blo: -1, dur: 0, mon: 0, ult: '', falta: '', tq: 0, vecinos: 0 }, duelo: null, duelos: 0, juego: null, cuentas: {}, regalos: {}, asc: { uso: 0, rota: 0 }, bodas: 0, fiestas: 0, ...Object.assign({}, ...G.extras.map(g => g())) }); // edi: 1 si la partida ya es de este tamaño de edificio
   function completa(S) {
     // Si el edificio ha crecido desde que se guardó, la recepción y el jardín se recolocan
     if (!S.edi) { const e = S.def.ed[0], by = e[1] + e[3] - 1, m = S.objs.find(o => o.t === 'mostrador'); if (m && m.y !== by - 1) { m.y = by - 1; S.objs = S.objs.filter(o => o === m || !OBJETOS[o.t].fuera || !rects(S).some(([x, y, w, h]) => o.x >= x && o.y >= y && o.x < x + w && o.y < y + h)); } S.edi = 1; }
@@ -725,6 +727,6 @@ const Motor = (() => {
   const guardar = S => { const { M, fx, ...r } = S; return JSON.stringify(r); };
   function cargar(t) { const S = typeof t === 'string' ? JSON.parse(t) : t; if (!S || S.v !== 3) return null; Object.defineProperty(S, 'def', { get: () => defDe(S), enumerable: false }); S.fx = []; if (S.cielo == null) S.cielo = Math.abs(S.sem) % 9973; completa(S); rehacer(S); return S; }
 
-  return { oficios, apertura, abrir, duermeGato, nombre, DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, clima, precioEstilo, estilo, decorar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
+  return { HUECO, aliento, libre, oficios, apertura, abrir, duermeGato, nombre, DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, clima, precioEstilo, estilo, decorar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
 })();
 if (typeof module !== 'undefined') { module.exports = Motor; for (const f of ['cosas', 'gente', 'cruces', 'vida', 'cuentos', 'adios']) require(`./${f}.js`); }

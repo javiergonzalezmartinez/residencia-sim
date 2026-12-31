@@ -49,7 +49,9 @@ También puedes descargar el repositorio y abrir `index.html`.
 | Ver a alguien o una sala | Tocar | Clic |
 | Coger a alguien de la plantilla | Mantener el dedo | Mantener el clic |
 | Girar y construir | Botones | `R` e Intro |
-| Parar y cambiar el ritmo | Botones | Espacio y `1` a `4` |
+| Parar y cambiar el ritmo | Botones | Espacio y `1` a `5` |
+
+El caracol pone el juego a la mitad de velocidad, y se recuerda para la próxima vez. Mientras eliges en un panel o colocas una sala, el tiempo se para; si prefieres que corra, se cambia en el menú de pausa.
 
 Lo que tiene un círculo amarillo pide un toque: goteras, dentaduras sueltas, palomas o quien va de noche a la nevera. Si queda fuera de la pantalla, una flecha indica por dónde.
 

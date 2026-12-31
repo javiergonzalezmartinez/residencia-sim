@@ -78,7 +78,7 @@
   function pareja(S, i) { const L = casa(S).filter(r => r.conoce), [p, q] = CRUCES[i].v.map(v => L.find(r => r.vec === v)); return p && q && p.acc !== 'sale' && q.acc !== 'sale' ? [p, q] : null; }
   // Lo que se decidió hace unos meses vuelve una mañana. Si falta alguno de los dos, no vuelve
   function vuelve(S) {
-    const c = S.cu, i = c.cola.findIndex(e => S.mes >= e.m); if (i < 0 || M.hora(S) < 10 || M.hora(S) > 19 || S.reto || S.juego || S.duelo || S.visita) return false; const e = c.cola[i]; c.cola.splice(i, 1); if (c.x[e.i] && quien(S, e.a) && quien(S, e.b)) c.x[e.i].v = 1; const p = quien(S, e.a), q = quien(S, e.b); if (!p || !q) return false;
+    const c = S.cu, i = c.cola.findIndex(e => S.mes >= e.m); if (i < 0 || M.hora(S) < 10 || M.hora(S) > 19 || S.reto || S.juego || S.duelo || S.visita || !M.libre(S)) return false; const e = c.cola[i]; c.cola.splice(i, 1); if (c.x[e.i] && quien(S, e.a) && quien(S, e.b)) c.x[e.i].v = 1; const p = quien(S, e.a), q = quien(S, e.b); if (!p || !q) return false;
     const b = CRUCES[e.i], l = b.op[e.op][2], k = l.ef, N = []; if (k.caja) { S.caja += k.caja; N.push('+' + M.euros(k.caja)); } if (k.fama) { S.fama = lim(S.fama + k.fama, 0, 100); N.push(`fama +${k.fama}`); } if (k.sat) { for (const r of casa(S)) r.sat = lim(r.sat + k.sat, 0, 100); N.push(`ánimo +${k.sat} para toda la casa`); }
     if (k.regalo) { S.regalos[k.regalo] = (S.regalos[k.regalo] || 0) + 1; N.push(D.OBJETOS[k.regalo].n.toLowerCase() + ' para colocar, en Construir, Objetos'); }
     if (k.amor && (!S.amor || S.amor.f === 2) && !p.casado && !q.casado) S.amor = { a: p.id, b: q.id, f: 0, mes: S.mes + 1 }; else if (k.amigos || k.amor) { p.amigo = q.id; q.amigo = p.id; N.push('se han hecho amigos'); }
@@ -114,7 +114,7 @@
   }
   // De qué historia se habla: la que está en marcha o la que alguien viene a pedir
   const cual = S => S.cu.a ? S.cu.a.v : S.cu.cruce >= 0 ? 'x' + S.cu.cruce : (quien(S, S.dato) || {}).vec, cu = S => hist(cual(S)) || CUENTOS[0], otro = S => { const v = cual(S); return S.cu.a ? quien(S, S.cu.a.id2) : typeof v === 'string' ? (pareja(S, S.cu.cruce) || [])[1] : null; };
-  SUCESOS.cuentoA = { q: 'emp', ti: '', tx: S => con(cu(S).a, quien(S, S.dato), otro(S)), op: [['Cuenta con ello', S => { const p = quien(S, S.dato), o = otro(S), v = cual(S); S.cu.llama = 0; S.cu.cruce = -1; if (!p || typeof v === 'string' && !o) return; S.cu.a = { v, id: p.id, id2: o ? o.id : 0, n: 0, t: 0, c: [], ya: [] }; prepara(S); }], ['Ahora no', S => { S.cu.llama = 0; S.cu.cruce = -1; S.cu.esp = 90; }]] };
+  SUCESOS.cuentoA = { q: 'emp', ti: '', tx: S => con(cu(S).a, quien(S, S.dato), otro(S)), op: [['Cuenta con ello', S => { const p = quien(S, S.dato), o = otro(S), v = cual(S); S.cu.llama = 0; S.cu.cruce = -1; if (!p || !hist(v) || typeof v === 'string' && !o) return; S.cu.a = { v, id: p.id, id2: o ? o.id : 0, n: 0, t: 0, c: [], ya: [] }; prepara(S); }], ['Ahora no', S => { S.cu.llama = 0; S.cu.cruce = -1; S.cu.esp = 90; }]] };
   SUCESOS.cuentoF = { q: 'emp', ti: '', tx: S => con(cu(S).f, quien(S, S.dato), otro(S)), op: S => cu(S).op.map(([n], i) => [con(n, quien(S, S.dato), otro(S)), S => acaba(S, i)]) };
   SUCESOS.cruce = { q: 'emp', ti: '', tx: S => S.info.tx || '', op: [['Me alegro', () => { }]] };
   SUCESOS.cuentoR = { q: 'emp', ti: '', tx: S => S.info.tx, op: [['Qué bien', () => { }]] };
