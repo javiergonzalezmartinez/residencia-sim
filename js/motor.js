@@ -8,6 +8,9 @@ const Motor = (() => {
   const DIA = 80, CUOTA = 600, TOPE_CREDITO = 15000;
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
+  // Enganches: aquí se apunta lo que vive en otros archivos (vida.js)
+  const G = { extras: [], completa: [], nueva: [], paso: [], cierre: [], decide: [], trabaja: [], animo: [], urge: [], consejos: [], cura: [], reto: {}, visita: {} };
+
   // ---------- Utilidades ----------
   const azar = S => { S.sem = (S.sem + 0x6D2B79F5) | 0; let t = Math.imul(S.sem ^ S.sem >>> 15, 1 | S.sem); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const uno = (S, a) => a[Math.floor(azar(S) * a.length)];
@@ -18,6 +21,8 @@ const Motor = (() => {
   const mesDe = S => (S.mes + 3) % 12; // se empieza en abril
   const estacion = S => { if (S.def && S.def.siempre) return S.def.siempre; const m = mesDe(S); return m >= 5 && m <= 8 ? 'calor' : m >= 11 || m <= 1 ? 'frio' : ''; };
   const defNivel = n => n === 'libre' ? LIBRE : NIVELES[n];
+  // El reto de la semana cambia algunas reglas del pueblo
+  const defDe = S => { const d = defNivel(S.nivel); if (!S.mods) return d; if (!S.mods.def) Object.defineProperty(S.mods, 'def', { value: Object.assign({}, d, ...S.mods.map(k => D.MODS[k].m), { tutorial: 0 }), enumerable: false }); return S.mods.def; };
   // Lo que ya se conoce al llegar a un pueblo. A la isla se llega desde el cuarto.
   const previos = n => NIVELES[n].isla ? [...NIVELES.slice(0, 4), ...NIVELES.slice(8, n + 1)] : NIVELES.slice(0, n + 1);
   const abiertas = (n, k) => n === 'libre' ? LIBRE[k] : [...new Set(previos(n).flatMap(l => l[k] || []))];
@@ -43,7 +48,7 @@ const Motor = (() => {
 
   // Cada ala trae su puerta al jardín, por si las salas tapan el paso desde dentro
   const puertasAla = S => (S.def.alas || []).flatMap((a, i) => {
-    if (!S.alas[i]) return []; const [x, y, w, h] = a.r, den = (u, v) => rects(S).some(([p, q, m, n]) => u >= p && v >= q && u < p + m && v < q + n), cx = x + (w >> 1), cy = y + (h >> 1);
+    if (!S.alas[i] || a.asc) return []; const [x, y, w, h] = a.r, den = (u, v) => rects(S).some(([p, q, m, n]) => u >= p && v >= q && u < p + m && v < q + n), cx = x + (w >> 1), cy = y + (h >> 1);
     for (const [ax, ay, fx, fy] of [[cx, y + h - 1, cx, y + h], [x + w - 1, cy, x + w, cy], [cx, y, cx, y - 1], [x, cy, x - 1, cy]]) if (!den(fx, fy)) return [{ x: ax, y: ay, fx, fy }]; return [];
   });
 
@@ -73,14 +78,15 @@ const Motor = (() => {
     objs.forEach(o => { const d = OBJETOS[o.t]; if (!d) return; if (d.amb) irradia(o.x + .5, o.y + .5, d.planta && o.agua < 15 ? .2 : d.amb, 4.5); if (d.clima) for (let x = Math.max(0, o.x - 5); x <= Math.min(W - 1, o.x + 5); x++) for (let y = Math.max(0, o.y - 5); y <= Math.min(H - 1, o.y + 5); y++) if (Math.hypot(x - o.x, y - o.y) <= d.clima) cli[N(x, y)] = 1; });
     salas.forEach(o => { if (o.t === 'patio') irradia(o.x + o.w / 2, o.y + o.h / 2, 5 + o.w * o.h * .25, 6 + Math.max(o.w, o.h) / 2); });
     const pasa = (x, y, dx, dy) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || tapa[N(nx, ny)]) return false; const m = dy < 0 ? mN[N(x, y)] : dy > 0 ? mN[N(x, y + 1)] : dx < 0 ? mW[O(x, y)] : mW[O(x + 1, y)]; return m === 0 || m === 3; };
-    const DD = [[1, 0], [-1, 0], [0, 1], [0, -1]], campos = new Map();
+    const DD = [[1, 0], [-1, 0], [0, 1], [0, -1]], campos = new Map(), sube = new Int32Array(n).fill(-1); // sube: casillas unidas por el ascensor
+    (S.def.alas || []).forEach((a, i) => { if (a.asc && S.alas[i]) { const [gx, gy, ux, uy] = a.asc; sube[N(gx, gy)] = N(ux, uy); sube[N(ux, uy)] = N(gx, gy); } });
     const campo = (tx, ty) => {
       const k = N(tx, ty); let f = campos.get(k); if (f) return f; f = new Int16Array(n).fill(-1); if (tapa[k]) { campos.set(k, f); return f; } f[k] = 0; const c = [k];
-      for (let i = 0; i < c.length; i++) { const x = c[i] % W, y = c[i] / W | 0; for (const [dx, dy] of DD) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const m = N(nx, ny); if (f[m] >= 0 || tapa[m] || !pasa(nx, ny, -dx, -dy)) continue; f[m] = f[c[i]] + 1; c.push(m); } }
+      for (let i = 0; i < c.length; i++) { const x = c[i] % W, y = c[i] / W | 0; for (const [dx, dy] of DD) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const m = N(nx, ny); if (f[m] >= 0 || tapa[m] || !pasa(nx, ny, -dx, -dy)) continue; f[m] = f[c[i]] + 1; c.push(m); } const u = sube[c[i]]; if (u >= 0 && f[u] < 0) { f[u] = f[c[i]] + 1; c.push(u); } }
       campos.set(k, f); return f;
     };
     const colas = new Map();
-    return { W, H, sala, obj, tapa, den, venta, mN, mW, amb, cli, campo, pasa, N, O, DD, colas };
+    return { W, H, sala, obj, tapa, den, venta, mN, mW, amb, cli, campo, pasa, N, O, DD, colas, sube };
   }
   const entrada = S => ({ x: S.def.pu + .8, y: S.def.ed[0][1] + S.def.ed[0][3] + 1.5 });
   const parada = S => ({ x: Math.min(S.def.W - 3, S.def.pu + 4.5), y: S.def.H - 3.5 });
@@ -98,20 +104,22 @@ const Motor = (() => {
 
   // ---------- Construir ----------
   function sePuede(S, clase, o) {
-    const M = S.M, w = clase === 'sala' ? o.w : 1, h = clase === 'sala' ? o.h : 1, d = clase === 'sala' ? SALAS[o.t] : OBJETOS[o.t], coste = clase === 'sala' ? precioSala(o.t, w, h) : d.coste;
+    const M = S.M, fu = clase === 'sala' && SALAS[o.t].fuera, w = clase === 'sala' ? o.w : 1, h = clase === 'sala' ? o.h : 1, d = clase === 'sala' ? SALAS[o.t] : OBJETOS[o.t], coste = clase === 'sala' ? precioSala(o.t, w, h) : d.coste;
     if (o.x < 0 || o.y < 0 || o.x + w > M.W || o.y + h > M.H - 2) return 'Se sale del solar';
     if (clase === 'sala' && !cabe(o.t, w, h, o.l)) { const a = o.l % 2 ? h : w, b = o.l % 2 ? w : h; return a < d.min[0] || b < d.min[1] ? `Muy pequeña: mínimo ${d.min[0]} × ${d.min[1]} con la puerta ahí` : 'Demasiado grande'; }
     const by = S.def.ed[0][1] + S.def.ed[0][3] - 1;
     if (clase === 'sala' || d.tapa) for (const q of puertasAla(S)) if ([[q.x, q.y], [q.fx, q.fy]].some(([u, v]) => u >= o.x && v >= o.y && u < o.x + w && v < o.y + h)) return 'Taparía la puerta del ala';
-    for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const k = M.N(o.x + a, o.y + b); if (M.venta[k] >= 0) return 'Esa ala aún no es tuya'; if (clase === 'sala' && !M.den[k]) return 'Va dentro del edificio'; if (clase === 'obj' && !!M.den[k] === !!d.fuera) return d.fuera ? 'Va en el jardín' : 'Va dentro del edificio'; if (M.sala[k] >= 0 || M.obj[k] >= 0) return 'Ya hay algo ahí'; if ((o.x + a === S.def.pu || o.x + a === S.def.pu + 1) && o.y + b >= by - 1 && o.y + b <= by + 2) return 'Taparía la entrada'; }
+    for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const k = M.N(o.x + a, o.y + b); if (M.venta[k] >= 0) return 'Esa ala aún no es tuya'; if (fu && M.den[k]) return 'El huerto va en el jardín'; if (fu && M.tapa[k]) return 'Ya hay algo ahí'; if (clase === 'sala' && !fu && !M.den[k]) return 'Va dentro del edificio'; if (clase === 'obj' && !!M.den[k] === !!d.fuera) return d.fuera ? 'Va en el jardín' : 'Va dentro del edificio'; if (M.sala[k] >= 0 || M.obj[k] >= 0) return 'Ya hay algo ahí'; if ((o.x + a === S.def.pu || o.x + a === S.def.pu + 1) && o.y + b >= by - 1 && o.y + b <= by + 2) return 'Taparía la entrada'; }
+    if (d.regalo && !(S.regalos[o.t] > 0)) return 'No te queda ninguno';
     if (coste > S.caja) return 'No llega el dinero';
     if (clase === 'sala') {
       const p = puertaDe(o); if (p) { if (p.fx < 0 || p.fy < 0 || !M.den[M.N(p.fx, p.fy)]) return 'La puerta da a la calle'; const k = M.N(p.fx, p.fy); if (M.tapa[k] || M.sala[k] >= 0 && !SALAS[S.salas[M.sala[k]].t].abierta) return 'La puerta queda tapada'; }
-      if ((d.quien || d.serv || ['dorm', 'comedor', 'dia'].includes(o.t)) && !mueblesDe(o).st.length && !mueblesDe(o).ps.length) return 'Así no cabe ningún mueble';
+      if ((d.quien || d.serv || ['dorm', 'comedor', 'dia', 'cine', 'biblioteca', 'visitas'].includes(o.t)) && !mueblesDe(o).st.length && !mueblesDe(o).ps.length) return 'Así no cabe ningún mueble';
     }
     if (clase === 'sala' || d.tapa) {
       const ss = clase === 'sala' ? [...S.salas, o] : S.salas, oo = clase === 'obj' ? [...S.objs, o] : S.objs, T = mapa(S, ss, oo), e = entrada(S), c = T.campo(e.x | 0, e.y | 0);
       for (const s of ss) { const p = puertaDe(s); if (p ? c[T.N(p.x, p.y)] < 0 : c[T.N(s.x, s.y)] < 0) return 'Cortaría el paso'; }
+      for (const s of S.objs) if (s.t === 'ascensor' && M.den[M.N(s.x, s.y)] && c[T.N(s.x, s.y)] < 0) return 'Taparía el ascensor';
       if (clase === 'obj') for (const p of todos(S)) if ((p.x | 0) === o.x && (p.y | 0) === o.y) return 'Hay alguien ahí';
     }
     return '';
@@ -120,27 +128,27 @@ const Motor = (() => {
   const ponObj = (S, o) => S.objs.push({ id: ++S.uid, t: o.t, x: o.x, y: o.y, occ: o.t === 'domino' ? [0, 0] : [], pocc: [], agua: 100 });
   function construir(S, clase, o) {
     const e = sePuede(S, clase, o); if (e) return e; const c = clase === 'sala' ? precioSala(o.t, o.w, o.h) : OBJETOS[o.t].coste;
-    S.caja -= c; (clase === 'sala' ? ponSala : ponObj)(S, o); efecto(S, o.x + (o.w || 1) / 2, o.y + (o.h || 1) / 2, '−' + euros(c), 'gasto'); rehacer(S); desatasca(S); return '';
+    S.caja -= c; if (clase === 'sala' && S.via && S.via.est === 'fuera') { const q = Math.round(c * .25); S.caja += q; efecto(S, o.x, o.y, `Casa vacía: ${euros(q)} menos`, 'cura'); } if (clase === 'obj' && OBJETOS[o.t].regalo) S.regalos[o.t]--; (clase === 'sala' ? ponSala : ponObj)(S, o); if (c) efecto(S, o.x + (o.w || 1) / 2, o.y + (o.h || 1) / 2, '−' + euros(c), 'gasto'); rehacer(S); desatasca(S); return '';
   }
   // Quien se queda encerrado por una obra sale al pasillo
-  function desatasca(S) { const e = entrada(S), c = S.M.campo(e.x | 0, e.y | 0); for (const p of todos(S)) if (c[S.M.N(p.x | 0, p.y | 0)] < 0) { p.x = e.x; p.y = e.y; if (p.est === 'anda') soltar(S, p); p.nx = null; } }
+  function desatasca(S) { const e = entrada(S), c = S.M.campo(e.x | 0, e.y | 0); for (const p of todos(S)) if (p.est !== 'fuera' && c[S.M.N(p.x | 0, p.y | 0)] < 0) { p.x = e.x; p.y = e.y; if (p.est === 'anda') soltar(S, p); p.nx = null; } }
   function demoler(S, clase, id, todo) {
     const L = clase === 'sala' ? S.salas : S.objs, i = L.findIndex(o => o.id === id); if (i < 0) return 'No está'; const o = L[i];
-    if (o.t === 'mostrador') return 'El mostrador es de Reme y no se toca';
+    if (o.t === 'mostrador') return 'El mostrador es de Reme y no se toca'; if (o.t === 'ascensor') return 'El ascensor va con el edificio';
     for (const p of todos(S)) { if (p.sit === id || p.col === id) soltar(S, p); if (p.cita && p.cita.o === id) p.cita = 0; if (p.hab === id) p.hab = 0; if (p.fijo === id) p.fijo = 0; }
-    L.splice(i, 1); S.caja += Math.round((clase === 'sala' ? precioSala(o.t, o.w, o.h) : OBJETOS[o.t].coste) * (todo ? 1 : .5)); rehacer(S); return '';
+    L.splice(i, 1); if (clase === 'obj' && OBJETOS[o.t].regalo) S.regalos[o.t] = (S.regalos[o.t] || 0) + 1; S.caja += Math.round((clase === 'sala' ? precioSala(o.t, o.w, o.h) : OBJETOS[o.t].coste) * (todo ? 1 : .5)); rehacer(S); return '';
   }
-  function comprarAla(S, i) { const a = S.def.alas[i]; if (!a || S.alas[i]) return 'Ya es tuya'; if (a.p > S.caja) return 'No llega el dinero'; S.caja -= a.p; S.alas[i] = 1; rehacer(S); return ''; }
+  function comprarAla(S, i) { const a = S.def.alas[i]; if (!a || S.alas[i]) return 'Ya es tuya'; if (a.asc && !S.objs.some(o => o.t === 'ascensor' && o.x === a.asc[0])) return 'Quita la sala que ocupa el hueco del ascensor, junto a la entrada'; if (a.p > S.caja) return 'No llega el dinero'; S.caja -= a.p; S.alas[i] = 1; rehacer(S); return ''; }
 
   // Busca sitio para una sala: pegada a otras, con la puerta a un pasillo
   function buscaSitio(S, t, w, h, tope = 160) {
     const M = S.M, d = SALAS[t]; w = w || d.ini[0]; h = h || d.ini[1]; const L = [], e = entrada(S), dist = M.campo(e.x | 0, e.y | 0);
     const frente = new Set(S.salas.map(puertaDe).filter(Boolean).map(q => M.N(q.fx, q.fy)));
-    const ocup = (x, y) => x < 0 || y < 0 || x >= M.W || y >= M.H || !M.den[M.N(x, y)] || M.sala[M.N(x, y)] >= 0;
+    const fu = d.fuera, ocup = (x, y) => x < 0 || y < 0 || x >= M.W || y >= M.H || !M.den[M.N(x, y)] === !fu || M.sala[M.N(x, y)] >= 0;
     for (const [a, b, ls] of w === h || d.abierta ? [[w, h, d.abierta ? [0] : [0, 1, 2, 3]]] : [[w, h, [0, 2]], [h, w, [1, 3]]]) for (let x = 0; x + a <= M.W; x++) for (let y = 0; y + b <= M.H - 2; y++) {
-      let ok = 1; for (let i = 0; i < a && ok; i++) for (let j = 0; j < b; j++) { const k = M.N(x + i, y + j); if (!M.den[k] || M.sala[k] >= 0 || M.obj[k] >= 0 || frente.has(k)) { ok = 0; break; } } if (!ok) continue;
+      let ok = 1; for (let i = 0; i < a && ok; i++) for (let j = 0; j < b; j++) { const k = M.N(x + i, y + j); if (!M.den[k] === !fu || fu && (M.tapa[k] || M.venta[k] >= 0) || M.sala[k] >= 0 || M.obj[k] >= 0 || frente.has(k)) { ok = 0; break; } } if (!ok) continue;
       let pg = 0; for (let i = 0; i < a; i++) pg += ocup(x + i, y - 1) + ocup(x + i, y + b); for (let j = 0; j < b; j++) pg += ocup(x - 1, y + j) + ocup(x + a, y + j);
-      for (const l of ls) for (const p of [Math.floor(((l % 2 ? b : a) - 1) / 2), 0]) { const o = { t, x, y, w: a, h: b, l, p }, q = puertaDe(o); if (q) { if (ocup(q.fx, q.fy) || M.tapa[M.N(q.fx, q.fy)] || dist[M.N(q.fx, q.fy)] < 0) continue; } let hueco = 0; if (q) for (const [dx, dy] of M.DD) if (!ocup(q.fx + dx, q.fy + dy)) hueco++; L.push([pg / (a + b) * 10 + Math.min(hueco, 2) * 1.6 - (q ? dist[M.N(q.fx, q.fy)] : 6) * .1 - (p === 0 ? .4 : 0), o]); }
+      for (const l of ls) for (const p of [Math.floor(((l % 2 ? b : a) - 1) / 2), 0]) { const o = { t, x, y, w: a, h: b, l, p }, q = puertaDe(o); if (q) { if (ocup(q.fx, q.fy) || M.tapa[M.N(q.fx, q.fy)] || dist[M.N(q.fx, q.fy)] < 0) continue; } let hueco = 0; if (q) for (const [dx, dy] of M.DD) if (!ocup(q.fx + dx, q.fy + dy)) hueco++; L.push([pg / (a + b) * 10 + Math.min(hueco, 2) * 1.6 - (q ? dist[M.N(q.fx, q.fy)] : fu ? Math.max(0, dist[M.N(x, y)]) * 6 : 6) * .1 - (p === 0 ? .4 : 0), o]); }
     }
     L.sort((a, b) => b[0] - a[0]); const vistos = {}; let n = 0; for (const [, o] of L) { const z = (o.x >> 1) + '_' + (o.y >> 1) + '_' + o.l; if ((vistos[z] = (vistos[z] || 0) + 1) > 2) continue; if (++n > tope) break; const m = sePuede(S, 'sala', o); if (!m || m === 'No llega el dinero') return o; } return null;
   }
@@ -156,7 +164,7 @@ const Motor = (() => {
   const tiene = (S, k) => S.inv.hechos.includes(k);
   const satisfaccion = S => S.res.length ? S.res.reduce((a, p) => a + p.sat, 0) / S.res.length : 0;
   const comidaCalidad = S => { const n = S.res.length, c = S.plant.filter(e => e.p === 'coc' && e.acc === 'puesto' && e.est === 'usa' && (lugar(S, e.sit) || {}).t === 'cocina').length; return n ? lim(c * 20 / n, .15, 1) : 1; };
-  const sueldos = S => S.plant.reduce((a, e) => a + e.sueldo, 0);
+  const sueldos = S => Math.round(S.plant.reduce((a, e) => a + e.sueldo * (e.turno ? 1.1 : 1), 0) * (S.def.sueldos || 1));
   const superficie = S => S.salas.reduce((a, o) => a + o.w * o.h, 0);
   const gastosMes = S => ({ sueldos: sueldos(S), comida: conF(S, 'cocina') ? 0 : S.res.length * 45, local: superficie(S) * 5, intereses: Math.round(S.deuda * .012) });
   const plantas = S => S.objs.filter(o => OBJETOS[o.t] && OBJETOS[o.t].planta).length + S.salas.filter(o => o.t === 'patio').length * 4;
@@ -175,9 +183,10 @@ const Motor = (() => {
     const L = S.def.ach.filter(a => !S.ach.includes(a)); if (!L.length) return; const u = propios(S), k = S.ach.length === 0 ? L[0] : (S.ach.length % 2 ? L.find(a => u.includes(a)) : L.find(a => !u.includes(a))) || L[0];
     S.ach.push(k); S.dato = k; if (S.suceso) S.pendAch = 1; else S.suceso = 'nuevo';
   }
+  const casa = S => S.res.filter(p => p.est !== 'fuera'); // quien no está de excursión
   function nuevoAchaque(S, p, t) {
     if (!t) { let L = S.ach; if (p.k === 'v') L = L.filter(a => cuenta(S, ACHAQUES[a].sala)); if (!L.length) return; const u = propios(S).filter(a => L.includes(a)); t = uno(S, [...L, ...u]); }
-    p.ach = { t, diag: 0, fallos: 0 }; p.pac = 100;
+    p.ach = { t, diag: 0, fallos: 0 }; p.pac = 100; S.vistoAch = t;
   }
   function candidato(S, p) { const h = 1 + Math.floor(Math.pow(azar(S), 1.3) * 4.99), r = azar(S) < .7 ? uno(S, Object.keys(RASGOS)) : ''; return { p, nom: uno(S, D.NS) + ' ' + uno(S, D.AP), hab: h, rasgo: r, sueldo: Math.round(PUESTOS[p].sueldo * (.8 + h * .1) * (r === 'sieso' ? .85 : 1) / 5) * 5, bio: uno(S, D.BIOS), look: { pelo: uno(S, ['corto', 'melena', 'mono', 'rizo']), tono: Math.floor(azar(S) * 4), color: Math.floor(azar(S) * 5) } }; }
   const oficios = S => Object.keys(PUESTOS).filter(p => p !== 'con' || conF(S, 'furgo'));
@@ -198,13 +207,13 @@ const Motor = (() => {
     let b = null, bv = 1e9; for (const o of [...S.salas, ...S.objs]) { if (!tipos.includes(o.t)) continue; const L = p.k === 's' ? o.pocc : o.occ, f = []; L.forEach((v, i) => v || f.push(i)); if (!f.length) continue; const v = lejos(S, p, o) + (peso ? peso(o) : 0) + azar(S) * 3; if (v < bv) { bv = v; b = [o, uno(S, f)]; } } return bv < 900 ? b : null;
   }
   function mover(S, p, dt, vel) {
-    let d = vel * dt, g = 0; const M = S.M;
+    let d = vel * dt, g = 0; const M = S.M; if (p.asc > 0) { p.asc -= dt; return ''; } // dentro del ascensor
     while (d > 0 && g++ < 40) {
       if (p.nx == null) {
         const cx = Math.floor(p.x), cy = Math.floor(p.y), tx = Math.floor(p.tx), ty = Math.floor(p.ty);
         if (cx === tx && cy === ty) { p.nx = p.tx; p.ny = p.ty; p.fin = 1; }
         else {
-          const f = M.campo(tx, ty), v = f[M.N(cx, cy)]; if (v < 0) return 'perdido'; let op = null; const des = (p.id * 7) % 4;
+          const f = M.campo(tx, ty), v = f[M.N(cx, cy)]; if (v < 0) return 'perdido'; const u = M.sube[M.N(cx, cy)]; if (u >= 0 && f[u] === v - 1) { p.x = u % M.W + .5; p.y = (u / M.W | 0) + .5; p.ld = null; p.asc = S.asc.rota ? 4.5 : 1; S.asc.uso += .5; return ''; } let op = null; const des = (p.id * 7) % 4;
           for (let i = 0; i < 4; i++) { const j = (i + des) % 4, [dx, dy] = M.DD[j]; if (cx + dx < 0 || cy + dy < 0 || cx + dx >= M.W || cy + dy >= M.H) continue; if (f[M.N(cx + dx, cy + dy)] === v - 1 && M.pasa(cx, cy, dx, dy)) { op = [dx, dy, j]; if (p.ld === j || p.ld == null) break; } }
           if (!op) return 'perdido'; p.ld = op[2]; const o = ((p.id * 13) % 7 - 3) * .055; p.nx = cx + op[0] + .5 + o; p.ny = cy + op[1] + .5 + o; p.fin = 0;
         }
@@ -216,22 +225,22 @@ const Motor = (() => {
   }
 
   // ---------- Residentes y visitantes ----------
-  const VR = 2.9, VS = 4.4;
+  const VR = 2.9, VS = 4.4, OCIO = { patio: 1.2, huerto: 1, cine: 2, cafeteria: .6 };
   function salaPara(S, p) { // la mejor cola para lo que necesita ahora
     const tipos = p.ach.diag < 100 ? ['consulta', 'camilla'] : [ACHAQUES[p.ach.t].sala]; let b = null, bv = 1e9;
     for (const o of S.salas) { if (!tipos.includes(o.t)) continue; const v = o.cola.length * 7 + lejos(S, p, o) * .5 + (o.rota ? 60 : 0) + (o.pocc.some(x => x) ? 0 : 6) + (p.ult === o.id && tipos.length > 1 ? 6 : 0); if (v < bv && lejos(S, p, o) < 900) { bv = v; b = o; } } return b;
   }
-  function ponerCola(S, p, o) { soltar(S, p); p.col = o.id; o.cola.push(p.id); p.est = 'cola'; p.ci = -1; p.listo = 0; p.falta = ''; }
+  function ponerCola(S, p, o) { soltar(S, p); p.col = o.id; if (p.urg) o.cola.splice(o.cola.findIndex(id => { const q = quien(S, id); return !q || !q.urg; }) < 0 ? o.cola.length : o.cola.findIndex(id => { const q = quien(S, id); return !q || !q.urg; }), 0, p.id); else o.cola.push(p.id); p.est = 'cola'; p.ci = -1; p.listo = 0; p.falta = ''; }
   function marchar(S, p) { soltar(S, p); p.acc = 'sale'; const q = parada(S); irA(p, q.x, q.y); }
   function vivir(S, p, dt) {
-    const f = dt / DIA, noche = esNoche(S), vis = p.k === 'v', usu = vis && p.usu, M = S.M, casilla = M.N(p.x | 0, p.y | 0), dormido = p.acc === 'duerme' && p.est === 'usa';
+    if (p.est === 'fuera') return; const f = dt / DIA, noche = esNoche(S), vis = p.k === 'v', usu = vis && p.usu, M = S.M, casilla = M.N(p.x | 0, p.y | 0), dormido = p.acc === 'duerme' && p.est === 'usa';
     if (!vis) {
       p.com = lim(p.com - 92 * f * (dormido ? .4 : 1) * (tiene(S, 'croq') ? .85 : 1), 0, 100); p.cui = lim(p.cui - 78 * f * p.dep * (dormido ? .4 : 1), 0, 100); p.oci = lim(p.oci - 84 * f * (dormido ? 0 : 1), 0, 100); if (!dormido) p.des = lim(p.des - 62 * f, 0, 100);
-      if (p.cui < 52 && !p.atiende) p.pide = 1; if (!p.ach && !noche && (p.prox -= dt) <= 0) { nuevoAchaque(S, p); p.prox = 70 + azar(S) * 80; }
+      if (p.cui < 52 && !p.atiende) p.pide = 1; if (!p.ach && !noche && (p.prox -= dt) <= 0) { nuevoAchaque(S, p); p.prox = (70 + azar(S) * 80) * (S.def.achx || 1); }
     }
     if (usu) { p.com = lim(p.com - 70 * f, 0, 100); p.oci = lim(p.oci - 60 * f, 0, 100); }
     if (p.bar > 0) { p.bar = Math.max(0, p.bar - dt * .85); if (p.est === 'cola' || p.est === 'usa' && ['ocio', 'estar', 'come', 'espera', 'taller', 'visita'].includes(p.acc)) soltar(S, p); }
-    if (p.ach && p.acc !== 'servicio' && p.acc !== 'sale') { const ban = S.objs.some(o => o.t === 'banco' && Math.abs(o.x + .5 - p.x) + Math.abs(o.y + .5 - p.y) < 2.4); p.pac = lim(p.pac - dt * (vis ? 1.55 : .8) * (ban ? .55 : 1), 0, 100); if (vis && p.pac <= 0) { S.idos++; S.fama = lim(S.fama - .35, 0, 100); efecto(S, p.x, p.y, '¡Me voy!', 'mal'); if (usu) confia(S, p, -16); marchar(S, p); } }
+    if (p.ach && p.acc !== 'servicio' && p.acc !== 'sale') { const ban = S.objs.some(o => o.t === 'banco' && Math.abs(o.x + .5 - p.x) + Math.abs(o.y + .5 - p.y) < 2.4); p.pac = lim(p.pac - dt * (vis ? 1.55 : .8) * (ban ? .55 : 1) * (S.tranq ? .55 : 1) * (p.ach.t === 'tension' ? 1.25 : 1), 0, 100); if (vis && p.pac <= 0) { S.idos++; S.fama = lim(S.fama - .35, 0, 100); efecto(S, p.x, p.y, '¡Me voy!', 'mal'); if (usu) confia(S, p, -16); marchar(S, p); } }
 
     if (p.acc === 'espera' && usu && bloque(S) >= 0) p.acc = 'taller'; // ya estaba sentado cuando ha empezado
     if (p.est === 'cola') {
@@ -242,11 +251,11 @@ const Motor = (() => {
     } else if (p.est === 'anda') {
       const r = mover(S, p, dt, (p.look.ayuda === 'andador' ? VR * .85 : VR) * (usu ? 1.3 : 1));
       if (r === 'perdido') { const sale = p.acc === 'sale'; soltar(S, p); p.t = 1; if (sale) p.fuera = 1; else if (M.tapa[casilla]) { const e = entrada(S); p.x = e.x; p.y = e.y; } }
-      if (r === 'llega') { p.est = 'usa'; const o = p.sit && lugar(S, p.sit); p.t = { come: 6, ocio: 8, duerme: 3, estar: 5, pasea: 1, espera: 6, servicio: o ? SALAS[o.t].t : 5, bano: 5, taller: 2, visita: 2 }[p.acc] || 3; if (p.acc === 'sale') p.fuera = 1; if (p.acc === 'come') servir(S, p); }
+      if (r === 'llega') { p.est = 'usa'; const o = p.sit && lugar(S, p.sit); p.t = { come: 6, ocio: 8, duerme: 3, estar: 5, pasea: 1, espera: 6, servicio: o ? SALAS[o.t].t : 5, bano: 5, taller: 2, visita: 2, viaje: 9, noct: 2.5 }[p.acc] || 3; if (p.acc === 'sale') p.fuera = 1; if (p.acc === 'come') servir(S, p); }
     } else if (p.est === 'usa') {
       if (p.acc === 'servicio') return; p.t -= dt; let sigue = false;
       if (p.acc === 'come') p.com = lim(p.com + 13 * dt * (.35 + .65 * comidaCalidad(S)) * (p.plato == null ? 1 : p.plato), 0, 100);
-      if (p.acc === 'ocio') { const o = lugar(S, p.sit), an = o && o.t === 'salon' && o.pocc[0] && (quien(S, o.pocc[0]) || {}).est === 'usa'; p.oci = lim(p.oci + dt * (4.4 + (an ? 4.4 : 0) + (o && o.t === 'patio' ? 1.2 : 0)), 0, 100); }
+      if (p.acc === 'ocio') { const o = lugar(S, p.sit), an = o && o.t === 'salon' && o.pocc[0] && (quien(S, o.pocc[0]) || {}).est === 'usa'; p.oci = lim(p.oci + dt * (4.4 + (an ? 4.4 : 0) + (o ? OCIO[o.t] || 0 : 0) + (o && o.t === 'cine' && hora(S) > 16 ? 3 : 0)), 0, 100); if (o && o.t === 'biblioteca') p.des = lim(p.des + dt * 2.4, 0, 100); if (o && o.t === 'cafeteria') { p.com = lim(p.com + dt * 1.6, 0, 100); if (o.pocc.some(x => x) && p.t <= 0) { S.caja += 14; S.acum.dia += 14; efecto(S, p.x, p.y, '+14 €', 'cura'); } } }
       if (p.acc === 'duerme') { p.des = lim(p.des + dt * (tiene(S, 'colchon') ? 9 : 6.5), 0, 100); sigue = noche || p.des < 55; }
       if (p.acc === 'estar') p.des = lim(p.des + dt * 1.2, 0, 100);
       if (p.acc === 'taller') { p.asis = (p.asis || 0) + dt; p.oci = lim(p.oci + dt * 3.4, 0, 100); sigue = bloque(S) >= 0; }
@@ -259,9 +268,10 @@ const Motor = (() => {
       if (usu) return decideUsuario(S, p);
       if (vis) {
         if (!p.ach || noche) { if (p.ach) { S.idos++; S.fama = lim(S.fama - .15, 0, 100); } return marchar(S, p); }
-        const o = salaPara(S, p); if (o && o.cola.length < 5) return ponerCola(S, p, o); p.falta = o ? '' : p.ach.diag < 100 ? 'consulta' : ACHAQUES[p.ach.t].sala;
+        const o = salaPara(S, p); if (o && (o.cola.length < 5 || p.urg)) return ponerCola(S, p, o); p.falta = o ? '' : p.ach.diag < 100 ? 'consulta' : ACHAQUES[p.ach.t].sala;
         const s = mejorSitio(S, p, ['dia']); if (s) return sentar(S, p, s[0], s[1], 'espera');
       } else {
+        for (const g of G.decide) if (g(S, p, noche)) return;
         const h = p.hab && S.salas.find(o => o.id === p.hab);
         if (p.cita) { const o = lugar(S, p.cita.o), q = quien(S, p.cita.f); if (!o || !q) p.cita = 0; else return sentar(S, p, o, p.cita.i, 'visita'); }
         if (!h) { const c = camaLibre(S); if (c) { p.hab = c[0].id; p.cama = c[1]; } }
@@ -269,28 +279,28 @@ const Motor = (() => {
         if (p.com < (p.ach ? 38 : 58) && cuenta(S, 'cocina')) { const s = mejorSitio(S, p, ['comedor']); if (s) return sentar(S, p, s[0], s[1], 'come'); }
         if (p.ach && !noche) { const o = salaPara(S, p); p.falta = o ? '' : p.ach.diag < 100 ? 'consulta' : ACHAQUES[p.ach.t].sala; if (o && !(o.cola.length > 7 && azar(S) < .6)) return ponerCola(S, p, o); } else p.falta = '';
         if (p.oci < 80 && conF(S, 'furgo') && bloque(S) >= 0 && azar(S) < .4 && S.salas.some(o => o.t === 'dia' && o.occ.filter(x => !x).length > 3)) { const s = mejorSitio(S, p, ['dia']); if (s) return sentar(S, p, s[0], s[1], 'taller'); }
-        if (p.oci < 74) { const s = mejorSitio(S, p, S.levante > 0 ? ['salon', 'domino'] : ['salon', 'domino', 'patio']); if (s) return sentar(S, p, s[0], s[1], 'ocio'); }
+        if (p.oci < 74) { const s = mejorSitio(S, p, S.levante > 0 ? ['salon', 'domino', 'biblioteca', 'cine', 'cafeteria'] : ['salon', 'domino', 'patio', 'biblioteca', 'cine', 'cafeteria', 'huerto']); if (s) return sentar(S, p, s[0], s[1], 'ocio'); }
         if (h && azar(S) < .45) return sentar(S, p, h, p.cama, 'estar');
       }
       pasear(S, p, 'pasea');
     }
     if (vis || p.acc === 'sale') return;
     const dm = p.hab && S.salas.find(o => o.id === p.hab), nb = dm ? mueblesDe(dm).st.length : 3, est = S.def.tiempo ? estacion(S) : '', incomodo = est && !M.cli[casilla] && M.den[casilla] ? 7 : 0;
-    const obj = .27 * p.com + .2 * p.des + .21 * p.oci + .22 * p.cui + 10 + Math.min(11, M.amb[casilla]) + (nb === 1 ? 4 : nb > 2 ? -3 : 0) + (tiene(S, 'colchon') ? 3 : 0) - Math.min(12, S.mugre.length * .4) - incomodo - (p.ach ? 3 + (100 - p.pac) * .1 : 0) - (p.falta ? 3 : 0) - Math.max(0, (S.precio - 1) * 26) - (p.bos ? 8 : 0) - (p.bar > 0 ? 16 : 0) + (S.fiesta > 0 ? 6 : 0);
+    const obj = .27 * p.com + .2 * p.des + .21 * p.oci + .22 * p.cui + 10 + Math.min(11, M.amb[casilla]) + (nb === 1 ? 4 : nb > 2 ? -3 : 0) + (tiene(S, 'colchon') ? 3 : 0) - Math.min(12, S.mugre.length * .4) - incomodo - (p.ach ? 3 + (100 - p.pac) * .1 : 0) - (p.falta ? 3 : 0) - Math.max(0, (S.precio - 1) * 26) - (p.bos ? 8 : 0) - (p.bar > 0 ? 16 : 0) + (S.fiesta > 0 ? 6 : 0) + G.animo.reduce((a, g) => a + g(S, p), 0);
     p.sat = lim(p.sat + (obj - p.sat) * f * 2.6, 0, 100);
     if (p.sat < 24 && !p.esp && p.acc !== 'sale') { p.mal += dt; if (p.mal > 26) { p.fuera2 = 1; p.hab = 0; aviso(S, p.nom + ' hace la maleta y se va.', 'mal'); S.fama = lim(S.fama - 1.2, 0, 100); efecto(S, p.x, p.y, '¡Adiós!', 'mal'); marchar(S, p); } } else p.mal = Math.max(0, p.mal - dt);
   }
-  function pasear(S, p, acc) { const M = S.M, c = M.campo(p.x | 0, p.y | 0); for (let i = 0; i < 8; i++) { const [rx, ry, rw, rh] = uno(S, rects(S)), x = rx + Math.floor(azar(S) * rw), y = ry + Math.floor(azar(S) * rh), k = M.N(x, y); if (M.sala[k] < 0 && c[k] > 0 && c[k] < 22) { soltar(S, p); p.acc = acc; irA(p, x + .5, y + .5); return; } } p.t = 1; }
+  function pasear(S, p, acc) { const M = S.M, c = M.campo(p.x | 0, p.y | 0); for (let i = 0; i < 8; i++) { const [rx, ry, rw, rh] = uno(S, rects(S)), x = rx + Math.floor(azar(S) * rw), y = ry + Math.floor(azar(S) * rh), k = M.N(x, y); if (M.sala[k] < 0 && !M.tapa[k] && c[k] > 0 && c[k] < 22) { soltar(S, p); p.acc = acc; irA(p, x + .5, y + .5); return; } } p.t = 1; }
   function camaLibre(S) { for (const o of S.salas) if (o.t === 'dorm') { const n = mueblesDe(o).st.length; for (let i = 0; i < n; i++) if (!S.res.some(r => r.hab === o.id && r.cama === i)) return [o, i]; } return null; }
 
   // ---------- Consultas y curas ----------
   function atender(S, dt) {
     for (const o of S.salas) {
-      const d = SALAS[o.t]; if (!d.serv) continue; if (o.cola.length) o.cola = o.cola.filter(id => { const p = quien(S, id); return p && p.col === o.id; });
+      const d = SALAS[o.t]; if (!d.serv || d.maq && S.apagon > 0) continue; if (o.cola.length) o.cola = o.cola.filter(id => { const p = quien(S, id); return p && p.col === o.id; });
       for (let i = 0; i < o.occ.length; i++) {
         const e = o.pocc[i] && quien(S, o.pocc[i]), esta = e && e.est === 'usa' && e.acc === 'puesto', p = o.occ[i] && quien(S, o.occ[i]);
         if (o.rota) { if (p) { soltar(S, p); p.t = 1; } continue; }
-        if (!p) { o.occ[i] = 0; if (esta && o.cola.length) { const c = quien(S, o.cola[0]); if (c && c.listo) sentar(S, c, o, i, 'servicio'); } continue; }
+        if (!p) { o.occ[i] = 0; if (esta && o.cola.length) { const c = quien(S, o.cola[0]); if (c && c.listo && c.ach && c.ach.t === 'sordera' && o.cola.length > 1 && azar(S) < .3) { o.cola.push(o.cola.shift()); efecto(S, c.x, c.y, '¿Eh?', 'medio'); } else if (c && c.listo) sentar(S, c, o, i, 'servicio'); } continue; }
         if (p.est !== 'usa' || p.acc !== 'servicio') continue;
         if (esta) { p.t -= dt * (.75 + e.hab * .09) * (e.rasgo === 'fina' ? .85 : 1); if (p.t <= 0) resolver(S, o, p, e); }
       }
@@ -302,23 +312,24 @@ const Motor = (() => {
       p.ach.diag += 74 + e.hab * 10 + (e.rasgo === 'cotilla' ? 22 : 0) + (tiene(S, 'lupa') ? 28 : 0) + azar(S) * 12; soltar(S, p);
       if (p.ach.diag >= 100) { efecto(S, q.x, q.y, ACHAQUES[p.ach.t].n, 'diag'); p.pac = Math.min(100, p.pac + 25); } else efecto(S, q.x, q.y, 'Mmm… otra vez', 'medio'); return;
     }
-    o.uso += 100 / d.vida * (e.rasgo === 'manazas' ? 1.6 : 1) * (tiene(S, 'aceite') ? .58 : 1);
+    o.uso += 100 / d.vida * (e.rasgo === 'manazas' ? 1.6 : 1) * (tiene(S, 'aceite') ? .58 : 1) * (S.def.usox || 1);
     if (azar(S) < .6 + e.hab * .075 + (e.rasgo === 'fina' ? .12 : 0) + p.ach.fallos * .15) {
       const a = ACHAQUES[p.ach.t], pago = Math.round(a.pago * (tiene(S, 'receta') ? 1.25 : 1) * (.6 + S.precio * .4)); S.caja += pago; S.acum.curas += pago; S.curas++; S.curasPor[p.ach.t] = (S.curasPor[p.ach.t] || 0) + 1; S.fama = lim(S.fama + .42, 0, 100);
-      efecto(S, q.x, q.y, '+' + euros(pago), 'cura'); p.ach = null; p.sat = lim(p.sat + 12, 0, 100); if (S.reto && S.reto.ids && S.reto.ids.includes(p.id)) S.reto.ok++; soltar(S, p); if (p.usu) confia(S, p, 9); else if (p.k === 'v') marchar(S, p);
+      efecto(S, q.x, q.y, '+' + euros(pago), 'cura'); for (const g of G.cura) g(S, p); p.ach = null; p.urg = 0; p.sat = lim(p.sat + 12, 0, 100); if (S.reto && S.reto.ids && S.reto.ids.includes(p.id)) S.reto.ok++; soltar(S, p); if (p.usu) confia(S, p, 9); else if (p.k === 'v') marchar(S, p);
     } else { p.ach.fallos++; p.sat = lim(p.sat - 4, 0, 100); efecto(S, q.x, q.y, uno(S, ['¡Huy!', 'Casi…', 'Por poco']), 'medio'); soltar(S, p); }
     if (o.uso >= 100) explota(S, o);
   }
-  function explota(S, o) { o.uso = 100; o.rota = 1; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; efecto(S, cx, cy, '¡BUM!', 'boom'); for (const id of [...o.occ, ...o.pocc]) { const p = id && quien(S, id); if (p) { p.fijo = 0; soltar(S, p); p.t = 1; } } for (let i = 0; i < 4; i++) mancha(S, o.x + azar(S) * o.w, o.y + azar(S) * o.h); aviso(S, SALAS[o.t].maq + ': ha explotado. Hace falta un manitas.', 'mal'); S.boom = 1; }
+  function explota(S, o) { o.uso = 100; o.rota = 1; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; efecto(S, cx, cy, '¡BUM!', 'boom'); for (const id of [...o.occ, ...o.pocc]) { const p = id && quien(S, id); if (p) { p.fijo = 0; soltar(S, p); p.t = 1; } } S.cuentas.bum = (S.cuentas.bum || 0) + 1; for (let i = 0; i < 4; i++) mancha(S, o.x + azar(S) * o.w, o.y + azar(S) * o.h); aviso(S, SALAS[o.t].maq + ': ha explotado. Hace falta un manitas.', 'mal'); S.boom = 1; }
 
   // ---------- Plantilla ----------
   const comidaHora = h => h > 12 && h < 15.5 || h > 19.5 && h < 22;
   function valorSala(S, e, o) {
     const d = SALAS[o.t]; if (oficio(S, o) !== e.p || o.rota) return -1e9; if (o.t === 'dia') return 36; if (d.serv) { const n = o.cola.length + o.occ.filter((x, i) => x && !o.pocc[i]).length, pers = o.pocc.filter(x => x && x !== e.id).length; return n > pers ? 24 + n * 7 : -35; }
-    if (o.t === 'cocina') return 30 + (comidaHora(hora(S)) ? 30 : 0) - o.pocc.filter(x => x && x !== e.id).length * 14; if (o.t === 'taller') return S.inv.cur ? 6 : -40; return 0;
+    if (o.t === 'cocina') return 30 + (comidaHora(hora(S)) ? 30 : 0) - o.pocc.filter(x => x && x !== e.id).length * 14; if (o.t === 'taller') return S.inv.cur ? 6 : -40; if (o.t === 'cafeteria') return comidaHora(hora(S)) ? -8 : 8; return 0;
   }
   function buscarPuesto(S, e, minimo = -100) { let b = null, bv = minimo; for (const o of S.salas) { const v0 = valorSala(S, e, o); if (v0 < -1e8) continue; const i = o.pocc.findIndex((x, j) => !x && (!SALAS[o.t].serv || o.occ[j])), j = i >= 0 ? i : o.pocc.indexOf(0); if (j < 0) continue; const v = v0 - lejos(S, e, o) * .35; if (v > bv) { bv = v; b = [o, j, v]; } } return b; }
   function trabajar(S, e, dt) {
+    for (const g of G.trabaja) if (g(S, e, dt)) return;
     if (e.est === 'fuera') { e.ene = lim(e.ene - 40 * dt / DIA, 0, 100); return; } // al volante
     const f = dt / DIA, vel = VS * (.88 + e.hab * .04) * (e.rasgo === 'rapida' ? 1.25 : 1) * (tiene(S, 'pantuflas') ? 1.2 : 1) * (e.ene < 15 ? .7 : 1), desc = e.acc === 'descansa' && e.est === 'usa';
     if (!desc) e.ene = lim(e.ene - 58 * f * (e.rasgo === 'tranqui' ? .7 : 1), 0, 100); e.mor = lim(e.mor + f * (e.ene < 12 ? -60 : cuenta(S, 'pers') ? 6 : 1), 0, 100);
@@ -338,7 +349,7 @@ const Motor = (() => {
       if (e.t > 0) return;
       if (e.acc === 'puesto') {
         const o = lugar(S, e.sit), d = o && SALAS[o.t], con = o && d.serv && o.occ[e.si]; e.t = 1.5; if (con) return; if (e.ene < 20 && !(o && o.t === 'dia' && e.ene > 6) || !o || o.rota) return soltar(S, e); if (o.t === 'dia') return oficio(S, o) === e.p ? 0 : soltar(S, e); if (e.fijo === o.id) return;
-        if (e.p === 'aux' && !o.cola.length) return soltar(S, e); const v = valorSala(S, e, o), m = buscarPuesto(S, e); if (m && m[0] !== o && m[2] > (o.t === 'cocina' ? (o.pocc.filter(x => x).length > 1 ? 10 : comidaHora(hora(S)) ? 200 : 20) : v + 12)) sentar(S, e, m[0], m[1], 'puesto'); return;
+        if ((e.p === 'aux' || e.p === 'man') && !o.cola.length) return soltar(S, e); const v = valorSala(S, e, o), m = buscarPuesto(S, e); if (m && m[0] !== o && m[2] > (o.t === 'cocina' ? (o.pocc.filter(x => x).length > 1 ? 10 : comidaHora(hora(S)) ? 200 : 20) : v + 12)) sentar(S, e, m[0], m[1], 'puesto'); return;
       }
       soltar(S, e);
     }
@@ -355,7 +366,7 @@ const Motor = (() => {
       if (b) { e.acc = b[0]; e.tarea = b[3]; irA(e, b[1], b[2]); return; }
     } else {
       const p = buscarPuesto(S, e, e.p === 'aux' ? 0 : -100); let r = null, rv = 1e9;
-      if (e.p === 'aux') { for (const q of S.res) { if (!q.pide || q.atiende || q.fuera || q.acc === 'sale' || q.acc === 'servicio') continue; const d = c[M.N(q.x | 0, q.y | 0)]; if (d >= 0 && d + q.cui * .6 < rv) { rv = d + q.cui * .6; r = q; } } if (r && !(p && r.cui > 26 && azar(S) < .75)) { r.atiende = e.id; e.ocup = r.id; e.acc = 'cuida'; irA(e, r.x, r.y); return; } }
+      if (e.p === 'aux') { for (const q of S.res) { if (!q.pide || q.atiende || q.fuera || q.est === 'fuera' || q.acc === 'sale' || q.acc === 'servicio') continue; const d = c[M.N(q.x | 0, q.y | 0)]; if (d >= 0 && d + q.cui * .6 < rv) { rv = d + q.cui * .6; r = q; } } if (r && !(p && r.cui > 26 && azar(S) < .75)) { r.atiende = e.id; e.ocup = r.id; e.acc = 'cuida'; irA(e, r.x, r.y); return; } }
       if (p) return sentar(S, e, p[0], p[1], 'puesto');
     }
     pasear(S, e, 'ronda');
@@ -364,8 +375,8 @@ const Motor = (() => {
 
   // ---------- Sucesos ----------
   const SUCESOS = {
-    cole: { q: 'bando', ti: 'Visita del colegio', tx: () => 'Veinticinco niños con un villancico fuera de temporada. Traen macarrones pegados en cartulina.', op: [['Que pasen', S => { S.res.forEach(r => { r.oci = 100; r.sat = lim(r.sat + 6, 0, 100); }); for (let i = 0; i < 9; i++) { const p = uno(S, S.res); if (p) mancha(S, p.x + azar(S) * 2 - 1, p.y); } }], ['Mejor otro día', S => { S.fama = lim(S.fama - 1, 0, 100); }]] },
-    feria: { q: 'bando', ti: 'Es la semana de la Feria', tx: () => 'Piden caseta, farolillos y un volumen que se oiga desde el pueblo de al lado.', op: [['Montar caseta (900 €)', S => { S.caja -= 900; S.fiesta = DIA * .8; S.res.forEach(r => { r.oci = 100; }); S.fama = lim(S.fama + 3, 0, 100); }], ['Sevillanas en la radio', S => S.res.forEach(r => { r.oci = lim(r.oci + 20, 0, 100); })]] },
+    cole: { q: 'bando', ti: 'Visita del colegio', tx: () => 'Veinticinco niños con un villancico fuera de temporada. Van a representar una función y se les ha olvidado el texto. ¿Les apuntas?', op: [['Que pasen', S => { S.juego = { t: 'funcion' }; }], ['Mejor otro día', S => { S.fama = lim(S.fama - 1, 0, 100); }]] },
+    feria: { q: 'bando', ti: 'Es la semana de la Feria', tx: () => 'Piden caseta, farolillos y un volumen que se oiga desde el pueblo de al lado.', op: [['Montar caseta (900 €)', S => { S.caja -= 900; S.juego = { t: 'baile', m: 'feria' }; }], ['Sevillanas en la radio', S => S.res.forEach(r => { r.oci = lim(r.oci + 20, 0, 100); })]] },
     alcaldesa: { q: 'bando', ti: 'Viene la alcaldesa', tx: () => 'Quiere cortar una cinta. Da igual cuál. Mira los pasillos, las colas y las caras.', op: [['Que venga', S => visita(S, 'bando')], ['Hay obras', S => { S.fama = lim(S.fama - 1, 0, 100); }]] },
     inspeccion: { q: 'baremo', ti: 'Inspección', tx: () => 'He traído la cinta métrica, el termómetro y el gesto. Empezamos por los rincones.', op: [['Adelante, inspectora', S => visita(S, 'baremo')]] },
     levante: { q: 'reme', ti: 'Salta el levante', tx: () => 'Este viento despeina hasta las ideas. Hoy nadie sale al patio y se va a colar polvo por todas partes.', op: [['Cerrar ventanas', S => { S.levante = DIA * .7; for (let i = 0; i < 9; i++) { const [x, y, w, h] = uno(S, rects(S)); mancha(S, x + azar(S) * w, y + azar(S) * h); } }]] },
@@ -384,7 +395,8 @@ const Motor = (() => {
     resultado: { q: 'info', tx: S => S.info.tx, op: [['De acuerdo', () => { }]] }
   };
   function lanza(S, k) { const d = SUCESOS[k]; if (d.pre) d.pre(S); S.suceso = k; }
-  function decidir(S, i) { const d = SUCESOS[S.suceso]; if (!d) return; S.suceso = ''; (d.op[i] || d.op[0])[1](S); }
+  const opciones = (S, k = S.suceso) => { const d = SUCESOS[k]; return typeof d.op === 'function' ? d.op(S) : d.op; };
+  function decidir(S, i) { const d = SUCESOS[S.suceso]; if (!d) return; const L = opciones(S); S.suceso = ''; (L[i] || L[0])[1](S); }
   function resultado(S, q, ti, tx) { S.info = { q, ti, tx }; if (S.suceso) S.pend = 1; else S.suceso = 'resultado'; }
   function visita(S, quienEs) {
     const e = entrada(S), M = S.M, c = M.campo(e.x | 0, e.y | 0), L = []; for (const o of S.salas) { const p = puertaDe(o); if (p && c[M.N(p.fx, p.fy)] >= 0) L.push({ x: p.fx + .5, y: p.fy + .5, o: o.id }); }
@@ -401,19 +413,19 @@ const Motor = (() => {
     const q = v.i < v.ruta.length ? v.ruta[v.i] : entrada(S); irA(v, q.x, q.y); if (v.i >= v.ruta.length) v.i = 99;
   }
   function finVisita(S, v) {
-    S.visita = null; const n = v.vistos ? v.pts / v.vistos : .5, q = { mugre: 'suciedad en los pasillos', caras: 'caras largas', colas: 'colas de procesión', rota: 'una máquina echando humo', olor: 'algo en la cocina que me ha mirado' }, L = Object.keys(v.notas).map(k => q[k]), p = L.length ? 'He visto ' + L.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.' : 'No he encontrado nada que reprochar, y lo he intentado.';
+    S.visita = null; if (G.visita[v.quien]) return G.visita[v.quien](S, v, v.vistos ? v.pts / v.vistos : .5); const n = v.vistos ? v.pts / v.vistos : .5, q = { mugre: 'suciedad en los pasillos', caras: 'caras largas', colas: 'colas de procesión', rota: 'una máquina echando humo', olor: 'algo en la cocina que me ha mirado' }, L = Object.keys(v.notas).map(k => q[k]), p = L.length ? 'He visto ' + L.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.' : 'No he encontrado nada que reprochar, y lo he intentado.';
     if (n > .84) { const m = v.quien === 'baremo' ? 1000 : 1400; S.caja += m; S.fama = lim(S.fama + 5, 0, 100); resultado(S, v.quien, v.quien === 'baremo' ? 'Apta. Y me fastidia' : '¡Qué maravilla!', p + ` Te corresponde una ayuda de ${euros(m)}.`); }
     else if (n > .62) { S.fama = lim(S.fama + 1, 0, 100); resultado(S, v.quien, 'Aceptable', p + ' Volveré.'); }
     else { const m = v.quien === 'baremo' ? 1200 : 0; S.caja -= m; S.fama = lim(S.fama - 5, 0, 100); resultado(S, v.quien, v.quien === 'baremo' ? 'Esto no puede ser' : 'Qué disgusto', p + (m ? ` Son ${euros(m)} de multa.` : ' No pienso cortar ninguna cinta.')); }
   }
   function pasoReto(S, dt) {
-    const r = S.reto; if (!r) return; r.fin -= dt;
+    const r = S.reto; if (!r) return; r.fin -= dt * (S.tranq ? .6 : 1); if (G.reto[r.t]) return G.reto[r.t](S, r, dt);
     if (r.t === 'excursion') { const quedan = r.ids.filter(id => S.vis.some(p => p.id === id && p.ach)).length; if (r.fin <= 0 || !quedan) { const b = r.ok >= Math.ceil(r.tot * .7); S.reto = null; if (b) { S.caja += r.premio; S.fama = lim(S.fama + 6, 0, 100); } else S.fama = lim(S.fama - 4, 0, 100); resultado(S, 'reme', b ? '¡Autobús despachado!' : 'El autobús se va enfadado', `Curados ${r.ok} de ${r.tot}. ` + (b ? `La compañía paga ${euros(r.premio)} y te recomienda.` : 'Han escrito una reseña. Larga.')); } }
     else if (r.t === 'barriga') { const L = enfermos(S); r.tot = L.length; if (!L.length || r.fin <= 0) { const b = !L.length; S.reto = null; S.coc.brote = 0; if (b) { S.caja += r.premio; S.fama = lim(S.fama + 3, 0, 100); } else { S.caja -= 900; S.fama = lim(S.fama - 5, 0, 100); L.forEach(p => { p.bar = Math.min(p.bar, 30); }); } resultado(S, b ? 'reme' : 'baremo', b ? 'Todos en pie' : 'Los he encontrado en la cola del baño', b ? `Cuando ha llegado la inspectora, aquí no había pasado nada. El centro de salud manda ${euros(r.premio)} por la rapidez.` : 'Nunca había visto una cola tan motivada. 900 € de multa.'); } }
     else { const L = S.res.filter(p => p.bos); r.tot = L.length; for (const p of L) { p.bos -= dt; if (p.bos <= 0) { p.bos = 5 + azar(S) * 4; const v = S.res.filter(q => !q.bos && !q.cafe && Math.hypot(q.x - p.x, q.y - p.y) < 3); if (v.length) { uno(S, v).bos = 5 + azar(S) * 4; } } } if (!L.length || r.fin <= 0) { const b = !L.length; S.reto = null; S.res.forEach(p => { p.bos = 0; p.cafe = 0; }); if (b) { S.caja += r.premio; S.fama = lim(S.fama + 5, 0, 100); } else { S.caja -= 900; S.fama = lim(S.fama - 5, 0, 100); } resultado(S, b ? 'reme' : 'baremo', b ? 'Todos despiertos' : 'Los he encontrado roncando', b ? `Ni un bostezo cuando ha llegado la inspectora. Premio de ${euros(r.premio)}.` : 'Todo el salón en siesta colectiva a las once de la mañana. 900 € de multa.'); } }
   }
   function tocarBostezo(S, p) { if (!p.bos) return false; p.bos = 0; p.cafe = 1; efecto(S, p.x, p.y, '¡Café!', 'cura'); return true; }
-  function espantar(S, id) { const i = S.palomas.findIndex(p => p.id === id); if (i < 0) return false; const p = S.palomas[i]; S.palomas.splice(i, 1); S.caja += 40; efecto(S, p.x, p.y, '+40 €', 'cura'); return true; }
+  function espantar(S, id) { const i = S.palomas.findIndex(p => p.id === id); if (i < 0) return false; const p = S.palomas[i]; S.palomas.splice(i, 1); S.cuentas.palomas = (S.cuentas.palomas || 0) + 1; S.caja += 40; efecto(S, p.x, p.y, '+40 €', 'cura'); return true; }
 
   // ---------- Comida ----------
   const raciones = S => S.coc.lotes.reduce((a, l) => a + (l.mala ? 0 : l.n), 0), malas = S => S.coc.lotes.reduce((a, l) => a + (l.mala ? l.n : 0), 0), enfermos = S => [...S.res, ...S.vis].filter(p => p.bar > 0 && !p.fuera && p.acc !== 'sale');
@@ -466,7 +478,7 @@ const Motor = (() => {
       if (L.length) { const nuevos = 1 + (S.fama > 48 ? 1 : 0) + (S.def.usuarios ? 1 : 0); for (let i = 0; i < nuevos && c.usu.length < pl; i++) altaUsuario(S); c.lista = c.usu.slice(0, pl).map(u => u.id); c.hoy = 1; c.est = 'ruta'; c.vuelta = 0; c.t = c.T = RUTAS[c.ruta].t; for (const e of L) { soltar(S, e); e.est = 'fuera'; e.acc = 'conduce'; e.x = q.x; e.y = q.y; } }
       else if (h > 9.4) { c.hoy = 2; if (!c.usu.length && S.fama > 35) altaUsuario(S); traer(S, c.usu.slice(0, 2)); } // a pie, los que viven cerca
     }
-    if (c.est === 'ruta' && (c.t -= dt) <= 0) { if (!c.vuelta) { c.hoy = 2; traer(S, c.usu.filter(u => (c.lista || []).includes(u.id))); } c.est = 'para'; c.t = 2.5; for (const e of S.plant) if (e.est === 'fuera') { e.est = 'libre'; e.acc = ''; e.t = .2; e.x = q.x; e.y = q.y; e.nx = null; } }
+    if (c.est === 'ruta' && (c.t -= dt) <= 0) { if (!c.vuelta) { c.hoy = 2; traer(S, c.usu.filter(u => (c.lista || []).includes(u.id))); } c.est = 'para'; c.t = 2.5; for (const e of S.plant) if (e.est === 'fuera' && e.acc === 'conduce') { e.est = 'libre'; e.acc = ''; e.t = .2; e.x = q.x; e.y = q.y; e.nx = null; } }
     else if (c.est === 'para' && (c.t -= dt) <= 0) c.est = 'base';
     const U = S.vis.filter(p => p.usu && p.acc !== 'sale');
     if (h >= FIN && c.hoy === 2) { c.hoy = 3; for (const p of U) if (!p.recoge && p.acc !== 'servicio') soltar(S, p); }
@@ -481,7 +493,7 @@ const Motor = (() => {
   function cierraTaller(S, D) {
     const c = S.cd, t = c.tal[c.blo], T = TALLERES[t]; if (!T) return; const G = [...S.vis, ...S.res], L = G.filter(p => p.asis > 1), q = c.dur ? c.mon / c.dur : 0, n = L.length, o = D[0], v = t === c.ult ? .6 : 1; c.ult = t; for (const p of G) p.asis = 0; if (!n || !o) return; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; c.falta = q < .15 ? T.quien : '';
     for (const p of L) if (p.usu) confia(S, p, q < .15 ? -3 : 15 * q * v * (t === 'batallas' ? 1.7 : 1)); if (q < .15) return efecto(S, cx, cy, 'Sin nadie al frente', 'mal'); let tx = '¡Olé!';
-    if (t === 'gimnasia') for (const p of L) p.prox += 45 * q; else if (t === 'manual') { const m = Math.round(15 * n * q); S.caja += m; S.acum.dia += m; tx = '+' + euros(m); } else if (t === 'cocina') { const m = Math.round((2 + n * .8) * q); guardaComida(S, m); tx = `+${m} raciones`; } else if (t === 'huerto') { if (cuenta(S, 'patio')) { const m = Math.round((1 + n * .6) * q); guardaComida(S, m); S.objs.forEach(x => { if (x.agua != null) x.agua = 100; }); rehacer(S); tx = `+${m} raciones`; } else tx = 'Sin patio no hay huerto'; } else if (t === 'musica') for (const p of S.res) { p.oci = lim(p.oci + 24 * q, 0, 100); p.sat = lim(p.sat + 3 * q, 0, 100); }
+    if (t === 'gimnasia') for (const p of L) p.prox += 45 * q; else if (t === 'manual') { const m = Math.round(15 * n * q); S.caja += m; S.acum.dia += m; tx = '+' + euros(m); } else if (t === 'cocina') { const m = Math.round((2 + n * .8) * q); guardaComida(S, m); tx = `+${m} raciones`; } else if (t === 'huerto') { if (cuenta(S, 'patio') || cuenta(S, 'huerto')) { const m = Math.round((1 + n * .6) * q * (cuenta(S, 'huerto') ? 1.6 : 1)); guardaComida(S, m); S.objs.forEach(x => { if (x.agua != null) x.agua = 100; }); rehacer(S); tx = `+${m} raciones`; } else tx = 'Falta un huerto o un patio'; } else if (t === 'musica') for (const p of S.res) { p.oci = lim(p.oci + 24 * q, 0, 100); p.sat = lim(p.sat + 3 * q, 0, 100); }
     efecto(S, cx, cy, tx, 'cura');
   }
   function decideUsuario(S, p) {
@@ -507,7 +519,7 @@ const Motor = (() => {
   }
   function familias(S, dt) {
     const a = S.fa; if (!conF(S, 'familias') || a.hoy <= 0) return; const f = S.t / DIA; if (f < .06 || esNoche(S)) return; if (a.dom === 1 && !S.suceso && !S.reto) { a.dom = 2; lanza(S, 'domingo'); return; } if (f > .56) { a.hoy = 0; return; }
-    if ((a.t -= dt) > 0) return; a.t = a.dom ? 2.4 : 6; a.hoy--; const L = S.res.filter(r => !r.cita && !r.esp && !S.fam.some(q => q.de === r.id)); if (!L.length) return; const r = uno(S, L), z = azar(S); familiar(S, z < .36 ? 'hija' : z < .66 ? 'yerno' : 'prima', r); S.llegaF = 1; if (azar(S) < (a.dom ? .5 : .3)) familiar(S, 'nieto', r);
+    if ((a.t -= dt) > 0) return; a.t = a.dom ? 2.4 : 6; a.hoy--; const L = S.res.filter(r => !r.cita && !r.esp && r.est !== 'fuera' && !S.fam.some(q => q.de === r.id)); if (!L.length) return; const r = uno(S, L), z = azar(S); familiar(S, z < .36 ? 'hija' : z < .66 ? 'yerno' : 'prima', r); S.llegaF = 1; if (azar(S) < (a.dom ? .5 : .3)) familiar(S, 'nieto', r);
   }
   function resena(S, p, r) {
     const a = S.fa, su = S.mugre.filter(m => Math.hypot(m.x - p.x, m.y - p.y) < 4.5).length; let n = p.nota + (r.sat - 50) / 17 + (a.pastas ? .6 : 0) - (S.precio > 1.2 ? .4 : 0), mot = p.mot; if (su > 2) { n -= .8; mot = mot || 'mugre'; } if (r.bar > 0) { n -= 1.4; mot = 'comida'; } if (r.sat < 42) mot = mot || 'cara'; n = lim(Math.round(n), 1, 5);
@@ -545,25 +557,25 @@ const Motor = (() => {
     if (azar(S) < .4) mancha(S, p.x, p.y); const L = S.salas.filter(o => SALAS[o.t].maq && !o.rota && Math.hypot(o.x + o.w / 2 - p.x, o.y + o.h / 2 - p.y) < 4.5); if (L.length && azar(S) < .3) { const o = uno(S, L); o.uso = Math.min(96, o.uso + 9); efecto(S, p.x, p.y, '¿Qué hace este botón?', 'medio'); } p.est = 'libre'; pasear(S, p, 'corre');
   }
   function calmar(S, p) { // tocar a un familiar: quita el túper malo o calma al nieto
-    if (p.sosp) { p.sosp = 0; p.dado = 1; S.caja += 30; efecto(S, p.x, p.y, 'Túper requisado', 'cura'); return 'tuper'; } if (p.tipo === 'nieto' && p.calma <= 0 && p.acc !== 'sale') { p.calma = 7; p.vida -= 4; efecto(S, p.x, p.y, 'Un caramelo', 'amor'); return 'nieto'; } return '';
+    if (p.sosp) { p.sosp = 0; p.dado = 1; S.cuentas.tuper = (S.cuentas.tuper || 0) + 1; S.caja += 30; efecto(S, p.x, p.y, 'Túper requisado', 'cura'); return 'tuper'; } if (p.tipo === 'nieto' && p.calma <= 0 && p.acc !== 'sale') { p.calma = 7; p.vida -= 4; efecto(S, p.x, p.y, 'Un caramelo', 'amor'); return 'nieto'; } return '';
   }
 
   // ---------- Objetivos y peticiones ----------
-  const objetivos = S => { const m = S.def.meta || {}, L = []; if (m.res) L.push(['Residentes', S.res.length, m.res]); if (m.curas) L.push(['Achaques curados', S.curas, m.curas]); if (m.fama) L.push(['Fama', S.fama, m.fama]); if (m.sat) L.push(['Ánimo medio', satisfaccion(S), m.sat]); if (m.resenas) L.push(['Buenas reseñas', S.fa.buenas, m.resenas]); if (m.platos) L.push(['Platos servidos', S.coc.platos, m.platos]); if (m.duelos) L.push(['Duelos ganados', S.duelos, m.duelos]); if (m.usuarios) L.push(['Usuarios fijos', S.cd.usu.length, m.usuarios]); if (m.vecinos) L.push(['Se quedan a vivir', S.cd.vecinos, m.vecinos]); if (m.inventos) L.push(['Inventos', S.inv.hechos.length, m.inventos]); if (m.caja) L.push(['Dinero en caja', S.caja, m.caja]); return L; };
-  const valorPeticion = (S, f) => f === 'plantas' ? plantas(S) : f === 'asientos' ? asientos(S) : f === 'patio' ? cuenta(S, 'patio') : f === 'clima' ? S.objs.filter(o => o.t === 'clima').length : f === 'compas' ? S.curasPor.compas || 0 : f === 'inventos' ? S.inv.hechos.length : f === 'maestros' ? S.plant.filter(e => e.hab === 5).length : f === 'cinco' ? S.fa.cinco : f === 'sinbrote' ? S.coc.sinb : f === 'furgos' ? S.cd.vans : satisfaccion(S);
-  const estrellas = S => S.mes < S.def.oro ? 3 : S.mes < S.def.plata ? 2 : 1;
+  const objetivos = S => { const m = S.def.meta || {}, L = []; if (m.res) L.push(['Residentes', S.res.length, m.res]); if (m.curas) L.push(['Achaques curados', S.curas, m.curas]); if (m.fama) L.push(['Fama', S.fama, m.fama]); if (m.sat) L.push(['Ánimo medio', satisfaccion(S), m.sat]); if (m.resenas) L.push(['Buenas reseñas', S.fa.buenas, m.resenas]); if (m.platos) L.push(['Platos servidos', S.coc.platos, m.platos]); if (m.duelos) L.push(['Duelos ganados', S.duelos, m.duelos]); if (m.usuarios) L.push(['Usuarios fijos', S.cd.usu.length, m.usuarios]); if (m.vecinos) L.push(['Se quedan a vivir', S.cd.vecinos, m.vecinos]); if (m.fiestas) L.push(['Fiestas celebradas', S.fiestas, m.fiestas]); if (m.bodas) L.push(['Bodas', S.bodas, m.bodas]); if (m.inventos) L.push(['Inventos', S.inv.hechos.length, m.inventos]); if (m.caja) L.push(['Dinero en caja', S.caja, m.caja]); return L; };
+  const valorPeticion = (S, f) => f === 'plantas' ? plantas(S) : f === 'asientos' ? asientos(S) : f === 'patio' ? cuenta(S, 'patio') : f === 'clima' ? S.objs.filter(o => o.t === 'clima').length : f === 'compas' ? S.curasPor.compas || 0 : f === 'inventos' ? S.inv.hechos.length : f === 'maestros' ? S.plant.filter(e => e.hab === 5).length : f === 'cinco' ? S.fa.cinco : f === 'sinbrote' ? S.coc.sinb : f === 'furgos' ? S.cd.vans : f === 'fiestas' ? S.fiestas : satisfaccion(S);
+  const estrellas = S => S.tranqV ? 1 : S.mes < S.def.oro ? 3 : S.mes < S.def.plata ? 2 : 1;
 
   // ---------- Paso de tiempo ----------
   function cierreMes(S) {
     const cuotas = Math.round(S.acum.res / DIA * CUOTA * S.precio), g = gastosMes(S), gasto = g.sueldos + g.comida + g.local + g.intereses, a = S.acum; S.caja += cuotas - gasto;
-    S.hist.push({ mes: S.mes, cuotas, curas: a.curas, dia: a.dia, ...g, comida: g.comida + a.comida, neto: Math.round(cuotas + a.curas + a.dia - gasto - a.comida), caja: S.caja, fama: S.fama, sat: satisfaccion(S), res: S.res.length }); if (S.hist.length > 60) S.hist.shift(); S.acum = { res: 0, curas: 0, dia: 0, comida: 0 }; S.mes++; if (conF(S, 'cocina') && S.res.length > 3) S.coc.sinb = S.coc.mesBar ? 0 : S.coc.sinb + 1; S.coc.mesBar = 0; S.cd.hoy = 0; agenda(S);
-    if (S.res.length) S.fama = lim(S.fama + (satisfaccion(S) - 56) * .13, 0, 100); if (S.def.rival) S.rival = lim(S.rival + 1.5 + azar(S) * 2 - (S.fama > S.rival ? 1.5 : 0), 20, 95); bolsa(S);
+    S.hist.push({ mes: S.mes, cuotas, curas: a.curas, dia: a.dia, ...g, comida: g.comida + a.comida, neto: Math.round(cuotas + a.curas + a.dia - gasto - a.comida), caja: S.caja, fama: S.fama, sat: satisfaccion(S), res: S.res.length }); if (S.hist.length > 60) S.hist.shift(); S.acum = { res: 0, curas: 0, dia: 0, comida: 0 }; S.mes++; if (conF(S, 'cocina') && S.res.length > 3) S.coc.sinb = S.coc.mesBar ? 0 : S.coc.sinb + 1; S.coc.mesBar = 0; S.cd.hoy = 0; agenda(S); for (const g of G.cierre) g(S);
+    if (S.res.length) S.fama = lim(S.fama + (satisfaccion(S) - 56) * .13, 0, 100); if (S.def.rival && !S.tranq) S.rival = lim(S.rival + 1.5 + azar(S) * 2 - (S.fama > S.rival ? 1.5 : 0), 20, 95); bolsa(S);
     for (const e of [...S.plant]) if (e.mor < 6) { aviso(S, e.nom + ' deja una nota y se va a dormir.', 'mal'); despedir(S, e.id); }
-    if (S.caja < -3000) { S.apuro++; aviso(S, S.apuro === 1 ? 'Números rojos. Si sigues así el mes que viene, cierran.' : 'El banco cambia la cerradura.', 'mal'); if (S.apuro > 1 && !S.def.libre) S.final = 'quiebra'; } else S.apuro = 0;
-    if (S.fama < 8 && !S.def.libre) { S.mala++; aviso(S, S.mala === 1 ? 'La fama está por los suelos. Si no remonta este mes, os cierran.' : 'La Junta de vecinos ha votado. Unánime.', 'mal'); if (S.mala > 1) S.final = 'cierre'; } else S.mala = 0; S.cerrado = 1;
+    if (S.caja < -3000) { S.apuro++; aviso(S, S.apuro === 1 ? 'Números rojos. Si sigues así el mes que viene, cierran.' : 'El banco cambia la cerradura.', 'mal'); if (S.apuro > 1 && !S.def.libre && !S.tranq) S.final = 'quiebra'; } else S.apuro = 0;
+    if (S.fama < 8 && !S.def.libre) { S.mala++; aviso(S, S.mala === 1 ? 'La fama está por los suelos. Si no remonta este mes, os cierran.' : 'La Junta de vecinos ha votado. Unánime.', 'mal'); if (S.mala > 1 && !S.tranq) S.final = 'cierre'; } else S.mala = 0; S.cerrado = 1;
   }
   function paso(S, dt) {
-    if (S.suceso || S.duelo || S.final && !S.sigue) return; if (S.pend) { S.pend = 0; S.suceso = 'resultado'; return; } if (S.pendAch) { S.pendAch = 0; S.dato = S.ach[S.ach.length - 1]; S.suceso = 'nuevo'; return; } if (!S.fx) S.fx = [];
+    if (S.suceso || S.duelo || S.juego || S.final && !S.sigue) return; if (S.pend) { S.pend = 0; S.suceso = 'resultado'; return; } if (S.pendAch) { S.pendAch = 0; S.dato = S.ach[S.ach.length - 1]; S.suceso = 'nuevo'; return; } if (!S.fx) S.fx = [];
     const f = S.t / DIA, noche = esNoche(S); S.acum.res += dt * S.res.length;
     // llegadas
     if (!noche && f > .02) {
@@ -571,10 +583,10 @@ const Motor = (() => {
       if (S.tRes <= 0) { S.tRes = 9; const c = camaLibre(S), novios = S.cd.usu.filter(u => u.conf >= 80).length; if (c && novios && camas(S) - S.res.length <= Math.min(novios, 2)) { /* esa cama se guarda para quien ya viene cada día */ } else if (c) { const esp = S.def.vip && !S.peti && S.res.length >= 3 ? S.def.vip : '', r = mayor(S, 'r', esp), q = parada(S); r.hab = c[0].id; r.cama = c[1]; r.x = q.x; r.y = q.y; S.res.push(r); sentar(S, r, c[0], c[1], 'estar'); S.llega = 1; if (esp) { S.peti = { k: esp, hecha: 0 }; const P = PETICIONES[esp]; resultado(S, esp, GENTE[esp].n, P.tx); } } else S.espera = Math.min(20, S.espera + 1); }
       const nd = cuenta(S, 'dia'), sit = nd ? S.salas.filter(o => o.t === 'dia').reduce((a, o) => a + o.occ.length, 0) : 0; if (nd && f < .62 && cuenta(S, 'consulta') && S.ach.some(a => cuenta(S, ACHAQUES[a].sala))) { S.tVis -= dt * (.3 + S.fama / 58); if (S.tVis <= 0) { S.tVis = 78 / (3 + Math.min(10, sit * .4)) + S.salas.reduce((a, o) => a + (o.cola ? o.cola.length : 0), 0) * .5; const nu = S.vis.filter(p => p.usu).length; if (S.vis.length - nu < sit - nu + 2) { const p = mayor(S, 'v'), q = parada(S); p.x = q.x; p.y = q.y; nuevoAchaque(S, p); S.vis.push(p); p.t = 0; S.bus = 5; } } }
     }
-    if (S.bus > 0) S.bus -= dt; comida(S, dt); centro(S, dt); familias(S, dt); if (S.suceso) return;
+    if (S.bus > 0) S.bus -= dt; comida(S, dt); centro(S, dt); familias(S, dt); if (S.suceso) return; for (const g of G.paso) { g(S, dt); if (S.suceso || S.juego) return; }
     for (const r of S.res) vivir(S, r, dt); for (const r of S.vis) vivir(S, r, dt); for (const p of S.fam) familia(S, p, dt); if (S.fam.some(p => p.fuera)) S.fam = S.fam.filter(p => !p.fuera); if (S.vis.some(p => p.fuera)) S.vis = S.vis.filter(p => !p.fuera); if (S.res.some(p => p.fuera)) S.res = S.res.filter(p => !p.fuera);
     atender(S, dt); for (const e of S.plant) trabajar(S, e, dt); if (S.visita) pasoVisita(S, S.visita, dt); pasoReto(S, dt);
-    S.tMug -= dt; if (S.tMug <= 0) { const L = todos(S); S.tMug = 230 / (10 + L.length) * (tiene(S, 'escoba') ? 2 : 1); const p = L.length && uno(S, L); if (p) mancha(S, p.x, p.y); }
+    S.tMug -= dt; if (S.tMug <= 0) { const L = todos(S); S.tMug = 230 / (10 + L.length) * (tiene(S, 'escoba') ? 2 : 1) / (S.def.mugrex || 1); const p = L.length && uno(S, L); if (p) mancha(S, p.x, p.y); }
     let seca = 0; for (const o of S.objs) if (OBJETOS[o.t] && OBJETOS[o.t].planta) { const a = o.agua; o.agua = Math.max(0, o.agua - dt / DIA * 42); if (a >= 15 && o.agua < 15) seca = 1; } if (seca) rehacer(S);
     if (S.palomas.length) for (const p of [...S.palomas]) { p.t -= dt; if (p.t <= 0) { p.t = 3 + azar(S) * 5; mancha(S, p.x, p.y); const [x, y, w, h] = uno(S, rects(S)); p.vx = x + azar(S) * w; p.vy = y + azar(S) * h; } if (p.vx != null) { const a = p.vx - p.x, b = p.vy - p.y, l = Math.hypot(a, b); if (l < .1) p.vx = null; else { p.x += a / l * Math.min(l, 5 * dt); p.y += b / l * Math.min(l, 5 * dt); p.dir = a - b > 0 ? 1 : -1; } } if (S.gato && Math.hypot(S.gato.x - p.x, S.gato.y - p.y) < .8) S.palomas.splice(S.palomas.indexOf(p), 1); }
     if (S.gato) { const g = S.gato; if (g.est === 'anda') { const r = mover(S, g, dt, S.palomas.length ? 3.6 : 1.7); if (r) { g.est = 'usa'; g.t = S.palomas.length ? .3 : 3 + azar(S) * 9; } } else if ((g.t -= dt) <= 0) { if (S.palomas.length) { const p = S.palomas[0], k = S.M.N(p.x | 0, p.y | 0); if (S.M.campo(g.x | 0, g.y | 0)[k] >= 0) irA(g, p.x, p.y); else pasear(S, g, 'ronda'); } else pasear(S, g, 'ronda'); } }
@@ -583,7 +595,7 @@ const Motor = (() => {
     // achaques nuevos: cuando los anteriores ya tienen sala, o si te duermes en los laureles
     if (!noche && S.res.length >= 2 && S.ach.length < S.def.ach.length && (S.tAch -= dt) <= 0) { const listo = S.ach.every(a => cuenta(S, ACHAQUES[a].sala)); if (listo || S.tAch < -DIA * 1.6) { presenta(S); S.tAch = DIA * .55; return; } }
     // sucesos
-    if (!noche && !S.reto && !S.visita && !S.palomas.length && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { const k = uno(S, L); S.ultSuc = k; lanza(S, k); } }
+    if (!noche && !S.reto && !S.visita && !S.palomas.length && !S.via.est && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { const k = uno(S, L); S.ultSuc = k; lanza(S, k); } }
     // peticiones y final de nivel
     if ((S.tObj -= dt) <= 0) {
       S.tObj = .5; if (S.peti && !S.peti.hecha) { const P = PETICIONES[S.peti.k]; if (valorPeticion(S, P.f) >= P.v) { S.peti.hecha = 1; S.caja += P.premio; S.fama = lim(S.fama + 4, 0, 100); resultado(S, S.peti.k, 'Petición cumplida', `Bueno. No está mal. Aquí tienes ${euros(P.premio)} y mi bendición.`); } }
@@ -593,27 +605,32 @@ const Motor = (() => {
   }
 
   // ---------- Partida ----------
-  function nueva(nivel = 0, sem = Date.now() & 0xffffff) {
-    const def = defNivel(nivel), S = { v: 3, edi: 1, nivel, sem, uid: 0, t: 0, mes: 0, caja: def.caja, deuda: 0, precio: 1, fama: def.fama, rival: 35, alas: (def.alas || []).map(() => 0), salas: [], objs: [], res: [], vis: [], plant: [], mugre: [], palomas: [], gato: null, visita: null, reto: null, espera: 0, curas: 0, curasPor: {}, idos: 0, inv: { hechos: [], cur: 'pantuflas', pts: 0 }, hist: [], avisos: [], cand: [], ...extras(), suceso: '', ultSuc: '', dato: 0, info: null, pend: 0, pendAch: 0, ach: [], tAch: 26, peti: null, tRes: 2, tVis: 2, tMug: 6, tMeg: 14, tSuc: DIA * (def.tutorial ? 2.2 : .9), tObj: 1, mega: 'Residencia abierta. El café, recién hecho.', levante: 0, fiesta: 0, bus: 0, apuro: 0, mala: 0, final: '', sigue: 0, tuto: def.tutorial ? 0 : -1, fx: [] };
-    Object.defineProperty(S, 'def', { get: () => defNivel(S.nivel), enumerable: false });
+  function nueva(nivel = 0, sem = Date.now() & 0xffffff, op = {}) {
+    const def = op.mods ? defDe({ nivel, mods: op.mods }) : defNivel(nivel), S = { v: 3, edi: 1, nivel, sem, uid: 0, t: 0, mes: 0, caja: Math.round(def.caja * (def.cajax || 1)), deuda: 0, ...(op.mods ? { mods: op.mods, semana: op.semana } : {}), tranq: op.tranq ? 1 : 0, tranqV: op.tranq ? 1 : 0, precio: 1, fama: def.fama, rival: 35, alas: (def.alas || []).map(() => 0), salas: [], objs: [], res: [], vis: [], plant: [], mugre: [], palomas: [], gato: null, visita: null, reto: null, espera: 0, curas: 0, curasPor: {}, idos: 0, inv: { hechos: [], cur: 'pantuflas', pts: 0 }, hist: [], avisos: [], cand: [], ...extras(), suceso: '', ultSuc: '', dato: 0, info: null, pend: 0, pendAch: 0, ach: [], tAch: 26, peti: null, tRes: 2, tVis: 2, tMug: 6, tMeg: 14, tSuc: DIA * (def.tutorial ? 2.2 : .9), tObj: 1, mega: 'Residencia abierta. El café, recién hecho.', levante: 0, fiesta: 0, bus: 0, apuro: 0, mala: 0, final: '', sigue: 0, tuto: def.tutorial ? 0 : -1, fx: [] };
+    Object.defineProperty(S, 'def', { get: () => defDe(S), enumerable: false });
     const [ex, ey, ew, eh] = def.ed[0], by = ey + eh - 1, dn = (x, y) => def.ed.some(([a, b, w, h]) => x >= a && y >= b && x < a + w && y < b + h);
     ponObj(S, { t: 'mostrador', x: def.pu + 3, y: by - 1 });
     const jard = [[def.pu - 2, by + 2], [def.pu + 3, by + 2], [def.pu - 5, by + 2], [def.pu + 6, by + 2]]; for (const [x, y] of jard) if (x > 0 && x < def.W - 1 && y < def.H - 2 && !dn(x, y)) ponObj(S, { t: 'naranjo', x, y });
     for (const x of [def.pu - 1, def.pu + 2]) ponObj(S, { t: 'farola', x, y: by + 3 });
     rehacer(S); if (def.ini === 'basico') { ponSala(S, { t: 'cocina', x: ex, y: ey, w: 4, h: 3, l: 0, p: 1 }); ponSala(S, { t: 'comedor', x: ex + 4, y: ey, w: 5, h: 4, l: 0, p: 2 }); rehacer(S); }
     if (def.gato) S.gato = { id: ++S.uid, k: 'g', x: def.pu + .5, y: by - 2.5, est: 'libre', t: 3, dir: 1, paso: 0 };
-    bolsa(S); agenda(S); return S;
+    (def.alas || []).forEach(a => { if (a.asc) ponAscensor(S, a); }); rehacer(S); for (const g of G.nueva) g(S); bolsa(S); agenda(S); return S;
   }
+  // El hueco del ascensor está reservado desde el principio
+  const ponAscensor = (S, a) => { ponObj(S, { t: 'ascensor', x: a.asc[0], y: a.asc[1] }); ponObj(S, { t: 'ascensor', x: a.asc[2], y: a.asc[3] }); };
   // Lo que se añadió después: también completa las partidas guardadas de antes
-  const extras = () => ({ acum: { res: 0, curas: 0, dia: 0, comida: 0 }, fam: [], fa: { hoy: 0, dom: 0, t: 0, pastas: 0, n: 0, suma: 0, cinco: 0, buenas: 0, resenas: [] }, coc: { menu: 'casero', auto: 1, tam: 1, lotes: [{ n: 14, v: DIA * 1.3, m: DIA * 1.3 }], ped: 0, pn: 0, t: 0, platos: 0, sin: 0, tirado: 0, olor: 0, brotes: 0, brote: 0, sinb: 0, mesBar: 0 }, cd: { ruta: 'barrio', vans: 1, tal: ['gimnasia', 'manual'], usu: [], est: 'base', t: 0, hoy: 0, blo: -1, dur: 0, mon: 0, ult: '', falta: '', tq: 0, vecinos: 0 }, duelo: null, duelos: 0 }); // edi: 1 si la partida ya es de este tamaño de edificio
+  const extras = () => ({ acum: { res: 0, curas: 0, dia: 0, comida: 0 }, fam: [], fa: { hoy: 0, dom: 0, t: 0, pastas: 0, n: 0, suma: 0, cinco: 0, buenas: 0, resenas: [] }, coc: { menu: 'casero', auto: 1, tam: 1, lotes: [{ n: 14, v: DIA * 1.3, m: DIA * 1.3 }], ped: 0, pn: 0, t: 0, platos: 0, sin: 0, tirado: 0, olor: 0, brotes: 0, brote: 0, sinb: 0, mesBar: 0 }, cd: { ruta: 'barrio', vans: 1, tal: ['gimnasia', 'manual'], usu: [], est: 'base', t: 0, hoy: 0, blo: -1, dur: 0, mon: 0, ult: '', falta: '', tq: 0, vecinos: 0 }, duelo: null, duelos: 0, juego: null, cuentas: {}, regalos: {}, asc: { uso: 0, rota: 0 }, bodas: 0, fiestas: 0, ...Object.assign({}, ...G.extras.map(g => g())) }); // edi: 1 si la partida ya es de este tamaño de edificio
   function completa(S) {
     // Si el edificio ha crecido desde que se guardó, la recepción y el jardín se recolocan
     if (!S.edi) { const e = S.def.ed[0], by = e[1] + e[3] - 1, m = S.objs.find(o => o.t === 'mostrador'); if (m && m.y !== by - 1) { m.y = by - 1; S.objs = S.objs.filter(o => o === m || !OBJETOS[o.t].fuera || !rects(S).some(([x, y, w, h]) => o.x >= x && o.y >= y && o.x < x + w && o.y < y + h)); } S.edi = 1; }
     const x = extras(); for (const k in x) { if (S[k] === undefined) S[k] = x[k]; else if (x[k] && typeof x[k] === 'object' && !Array.isArray(x[k])) for (const q in x[k]) if (S[k][q] === undefined) S[k][q] = x[k][q]; }
     for (const o of S.salas) { const m = mueblesDe(o); if (o.occ.length !== m.st.length || o.pocc.length !== m.ps.length) { o.occ = m.st.map(() => 0); o.pocc = m.ps.map(() => 0); for (const p of todos(S)) if (p.sit === o.id) { p.sit = 0; p.si = -1; p.est = 'libre'; p.acc = ''; p.t = .2; } } }
+    while (S.alas.length < (S.def.alas || []).length) S.alas.push(0);
+    (S.def.alas || []).forEach(a => { if (a.asc && !S.objs.some(o => o.t === 'ascensor' && o.x === a.asc[0])) { const [gx, gy] = a.asc; const en = o => gx >= o.x && gy >= o.y && gx < o.x + (o.w || 1) && gy < o.y + (o.h || 1); if (!S.salas.some(en)) { S.objs = S.objs.filter(o => !en(o)); ponAscensor(S, a); } } });
+    for (const g of G.completa) g(S);
     for (const p of oficios(S)) if (!S.cand.some(c => c && c.p === p)) for (let i = 0; i < 3; i++) S.cand.push(candidato(S, p));
   }
-  function credito(S, imp) { if (imp > 0) { if (S.deuda + imp > TOPE_CREDITO) return 'El banco dice que ya vale'; S.deuda += imp; S.caja += imp; return ''; } imp = Math.min(-imp, S.deuda, Math.max(0, S.caja)); if (imp <= 0) return 'Nada que devolver'; S.deuda -= imp; S.caja -= imp; return ''; }
+  function credito(S, imp) { if (imp > 0 && S.def.nocred) return 'Esta semana el banco no se fía'; if (imp > 0) { if (S.deuda + imp > TOPE_CREDITO) return 'El banco dice que ya vale'; S.deuda += imp; S.caja += imp; return ''; } imp = Math.min(-imp, S.deuda, Math.max(0, S.caja)); if (imp <= 0) return 'Nada que devolver'; S.deuda -= imp; S.caja -= imp; return ''; }
 
   // Coger a alguien de la plantilla y soltarlo en otra casilla. En una sala suya, se queda fijo.
   const leVale = (e, o) => SALAS[o.t].quien === e.p || o.t === 'aula' || o.t === 'pers';
@@ -629,6 +646,7 @@ const Motor = (() => {
     const n = S.res.length, L = abiertas(S.nivel, 'salas'), cola = S.salas.filter(o => SALAS[o.t].serv && o.cola.length > 3).sort((a, b) => b.cola.length - a.cola.length)[0], falta = {}; for (const p of [...S.res, ...S.vis]) if (p.falta && !cuenta(S, p.falta)) falta[p.falta] = (falta[p.falta] || 0) + 1;
     const f = Object.keys(falta).sort((a, b) => falta[b] - falta[a])[0], rota = S.salas.find(o => o.rota);
     if (S.reto && S.reto.t === 'bostezo') yield ['¡Café! Toca a quien bosteza.']; if (S.reto && S.reto.t === 'barriga') yield ['¡Manzanilla! Toca a quien corre al baño.']; if (S.palomas.length) yield ['Toca las palomas para espantarlas.'];
+    for (const g of G.urge) yield* g(S);
     if (S.fam.some(p => p.sosp && p.fase !== 'fin')) yield ['Ese túper huele raro. Toca a quien lo lleva antes de que llegue.'];
     if (!cuenta(S, 'dorm')) yield ['Sin dormitorios no viene nadie. Empieza por ahí.', 'construir', 'vida', 'dorm'];
     if (!cuenta(S, 'cocina')) yield ['Hace falta una cocina. Y alguien que sepa encenderla.', 'construir', 'vida', 'cocina']; if (!cuenta(S, 'comedor')) yield ['¿Dónde van a comer, en la escalera? Pon un comedor.', 'construir', 'vida', 'comedor'];
@@ -639,8 +657,9 @@ const Motor = (() => {
     for (const o of S.salas) if (SALAS[o.t].serv && o.cola.length && !o.pocc.some(x => x)) { const q = SALAS[o.t].quien; if (cuantos(S, q) < S.salas.filter(s => SALAS[s.t].quien === q && s.cola.length).length || !cuantos(S, q)) yield [`En ${SALAS[o.t].n.toLowerCase()} hay gente y no hay quien atienda. Falta plantilla: ${PUESTOS[q].pl.toLowerCase()}.`, 'personal', q]; }
     if (conF(S, 'furgo') && cuenta(S, 'dia') && !cuantos(S, 'con')) yield ['La furgoneta está en la puerta y no hay quien la lleve. Contrata a alguien.', 'personal', 'con'];
     if (n > 3 && !cuenta(S, 'salon')) yield ['Se aburren. Un salón con tele y dominó obra milagros.', 'construir', 'vida', 'salon']; const esp = S.res.filter(r => r.pide && !r.atiende).length; if (esp > 2 + n * .18) yield [`Hay ${esp} residentes pidiendo ayuda. Contrata auxiliares.`, 'personal', 'aux'];
-    if (S.mugre.length > 9 && cuantos(S, 'man') < 1 + (n + S.salas.length) / 11) yield ['Esto está hecho una cuadra. Más manitas.', 'personal', 'man']; if (S.salas.some(o => SALAS[o.t].maq && o.uso > 75) && !cuantos(S, 'man')) yield ['Una máquina echa chispas. Contrata un manitas antes de que explote.', 'personal', 'man'];
+    if (S.mugre.length > 9 && cuantos(S, 'man') < .6 + (n + S.salas.length) / 13) yield ['Esto está hecho una cuadra. Más manitas.', 'personal', 'man']; if (S.salas.some(o => SALAS[o.t].maq && o.uso > 75) && !cuantos(S, 'man')) yield ['Una máquina echa chispas. Contrata un manitas antes de que explote.', 'personal', 'man'];
     if (n > cuantos(S, 'coc') * 20) yield ['La cocina no da abasto. Otra persona, por favor.', 'personal', 'coc']; if (n * .5 > asientos(S)) yield ['Comen por turnos y de pie. Amplía el comedor.', 'construir', 'vida', 'comedor'];
+    const sin = n > 1 && S.ach.map(a => ACHAQUES[a].sala).find(t => !cuenta(S, t)); if (sin && sin !== f && (S.def.tutorial || S.caja > precioSala(sin, ...SALAS[sin].min) + 400)) yield [`Todavía falta esto: ${SALAS[sin].n.toLowerCase()}. Hazle sitio antes que a nada.`, 'construir', SALAS[sin].g, sin];
     if (cola) yield [`Mira qué cola en ${SALAS[cola.t].n.toLowerCase()}. Otra igual ayudaría.`, 'construir', SALAS[cola.t].g, cola.t]; if (L.includes('pers') && S.plant.length > 5 && !cuenta(S, 'pers')) yield ['La plantilla descansa en el suelo. Ponles una sala.', 'construir', 'vida', 'pers'];
     if (L.includes('visitas') && !cuenta(S, 'visitas') && S.fa.n > 1) yield ['Las familias se quedan de pie en el pasillo, y luego lo escriben. Pon una sala de visitas.', 'construir', 'vida', 'visitas'];
     if (L.includes('despensa') && !cuenta(S, 'despensa') && n > 6 && (S.coc.tirado > 7 || S.def.siempre === 'calor')) yield ['La comida se echa a perder. Una despensa la conserva.', 'construir', 'vida', 'despensa'];
@@ -649,17 +668,19 @@ const Motor = (() => {
     if (S.def.tiempo && estacion(S) && n > 5 && S.objs.filter(o => o.t === 'clima').length < 3) yield [estacion(S) === 'calor' ? 'Se están derritiendo. Pon climatizadores.' : 'Hace un frío que pela. Pon climatizadores.', 'construir', 'objs', 'clima'];
     if (camas(S) - n < 2 && S.espera > 1) yield [`No quedan camas y ${S.espera} familias han llamado. Más dormitorios.`, 'construir', 'vida', 'dorm']; if (L.includes('dia') && !cuenta(S, 'dia') && (n > 7 || n > 3 && S.def.usuarios)) yield ['Con un centro de día vendría gente a diario, y pagan bien.', 'construir', 'vida', 'dia'];
     if (L.includes('bano') && n > 9 && !cuenta(S, 'bano')) yield ['Un baño adaptado haría que cada ayuda cundiera más.', 'construir', 'vida', 'bano']; if (S.def.meta && S.def.meta.inventos && !cuenta(S, 'taller')) yield ['Este pueblo pide inventos. Monta un taller.', 'construir', 'mejora', 'taller'];
+    for (const g of G.consejos) yield* g(S);
     if (S.peti && !S.peti.hecha) yield [`${GENTE[S.peti.k].corto || GENTE[S.peti.k].n} sigue esperando: ${PETICIONES[S.peti.k].n.toLowerCase()}.`, 'objetivos']; yield ['Todo en orden. Me da mala espina.', 'objetivos'];
   }
   // ¿Queda hueco para esta sala? Se recuerda hasta la próxima obra
   const hueco = (S, t) => { const h = S.M.hu || (S.M.hu = {}); return h[t] ?? (h[t] = !!(buscaSitio(S, t, 0, 0, 60) || buscaSitio(S, t, ...SALAS[t].min, 60))); };
   function consejo(S) {
     let no = ''; for (const c of consejos(S)) { if (c[1] === 'construir' && SALAS[c[3]] && !hueco(S, c[3])) { const i = S.alas.findIndex(a => !a); if (i >= 0) return [`No cabe nada más, y hace falta esto: ${SALAS[c[3]].n.toLowerCase()}. Compra el ala que está en venta.`, 'ala', i]; no = no || c[3]; continue; } if (no && c[1] === 'objetivos') break; return c; }
-    return [`No queda hueco para esto: ${SALAS[no].n.toLowerCase()}. Vende o reforma algo.`, 'objetivos', 'metas', no];
+    const rep = S.salas.filter(o => !SALAS[o.t].fuera && cuenta(S, o.t) > 1 && !['dorm', 'comedor'].includes(o.t) && o.t !== no).sort((a, b) => cuenta(S, b.t) - cuenta(S, a.t) || a.cola.length - b.cola.length)[0];
+    if (rep) return [`No queda hueco para esto: ${SALAS[no].n.toLowerCase()}. Hay ${cuenta(S, rep.t)} de esto otro: ${SALAS[rep.t].n.toLowerCase()}. Quita una.`, 'lugar', rep.id]; return [`No queda hueco para esto: ${SALAS[no].n.toLowerCase()}. Vende o reforma algo.`, 'objetivos', 'metas', no];
   }
   const guardar = S => { const { M, fx, ...r } = S; return JSON.stringify(r); };
-  function cargar(t) { const S = typeof t === 'string' ? JSON.parse(t) : t; if (!S || S.v !== 3) return null; Object.defineProperty(S, 'def', { get: () => defNivel(S.nivel), enumerable: false }); S.fx = []; completa(S); rehacer(S); return S; }
+  function cargar(t) { const S = typeof t === 'string' ? JSON.parse(t) : t; if (!S || S.v !== 3) return null; Object.defineProperty(S, 'def', { get: () => defDe(S), enumerable: false }); S.fx = []; completa(S); rehacer(S); return S; }
 
-  return { DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar };
+  return { DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
 })();
-if (typeof module !== 'undefined') module.exports = Motor;
+if (typeof module !== 'undefined') { module.exports = Motor; require('./cosas.js'); require('./vida.js'); }

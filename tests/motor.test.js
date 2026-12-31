@@ -1,6 +1,6 @@
-// Pruebas del motor. Se lanzan con: node --test tests/motor.test.jsmotor.test.js
+// Pruebas del motor. Se lanzan con: node --test tests/motor.test.js
 const test = require('node:test'), assert = require('node:assert'), M = require('../js/motor.js'), D = require('../js/datos.js'), Mu = require('../js/muebles.js'), { jugar } = require('./bot.js');
-const corre = (S, s) => { for (let i = 0; i < s * 10; i++) { if (S.suceso) M.decidir(S, 0); if (S.duelo) M.finDuelo(S, 8); M.paso(S, .1); } };
+const corre = (S, s) => { for (let i = 0; i < s * 10; i++) { if (S.suceso) M.decidir(S, 0); if (S.duelo) M.finDuelo(S, 8); if (S.juego) M.finJuego(S, 3); M.paso(S, .1); } };
 const pon = (S, ...L) => { for (const t of L) { const o = M.buscaSitio(S, t); assert.ok(o, 'sin sitio para ' + t); assert.equal(M.construir(S, 'sala', o), '', t); } }, contrata = (S, ...L) => { for (const p of L) assert.ok(M.contratar(S, S.cand.findIndex(c => c && c.p === p)), p); };
 
 test('cada achaque tiene su sala y cada sala con plantilla, su puesto', () => {
@@ -32,7 +32,7 @@ test('coger a alguien y soltarlo en su sala lo deja fijo, y el aula enseña', ()
 });
 
 test('todos los sucesos tienen salida, elija lo que elija', () => {
-  for (const [k, d] of Object.entries(M.SUCESOS)) for (let i = 0; i < d.op.length; i++) { const S = jugar(4, 3, 3); S.final = ''; S.sigue = 1; S.suceso = ''; S.reto = S.visita = null; S.palomas = []; if (k === 'nuevo') S.dato = 'siesta'; if (k === 'resultado') S.info = { q: 'reme', ti: '', tx: 'x' }; if (k === 'quedarse') { corre(S, 30); const p = S.vis.find(v => v.usu); if (!p) continue; S.suceso = ''; S.reto = null; S.dato = p.id; } if (k === 'brote') S.res.slice(0, 4).forEach(p => { p.bar = 100; }); if (d.si && !d.si(S)) continue; M.lanza(S, k); assert.ok(d.tx(S).length > 0, k); M.decidir(S, i); if (S.duelo) M.finDuelo(S, i ? 0 : 14); S.tSuc = 1e9; corre(S, 90); assert.ok(!S.reto && !S.visita && !S.duelo, `${k} se queda colgado`); }
+  for (const [k, d] of Object.entries(M.SUCESOS)) for (let i = 0; i < (typeof d.op === 'function' ? 2 : d.op.length); i++) { const S = jugar(4, 3, 3); S.final = ''; S.sigue = 1; S.suceso = ''; S.reto = S.visita = null; S.palomas = []; if (k === 'nuevo') S.dato = 'siesta'; if (k === 'resultado') S.info = { q: 'reme', ti: '', tx: 'x' }; if (k === 'quedarse') { corre(S, 30); const p = S.vis.find(v => v.usu); if (!p) continue; S.suceso = ''; S.reto = null; S.dato = p.id; } if (k === 'percance') { S.per = 'mapa'; S.dato = S.res[0].id; Object.assign(S.via, { est: 'fuera', d: 'playa', t: 9, T: 33, ids: [], st: [] }); } if (k === 'cumple') S.cumple = S.res[0].id; if (k === 'pique') { const [a, b] = S.plant; a.pique = b.id; b.pique = a.id; S.pique = a.id; } if (k === 'romance' || k === 'boda') { S.amor = { a: S.res[0].id, b: S.res[1].id, f: k === 'boda' ? 1 : 0, mes: 0 }; S.dato = S.res[0].id; } if (k === 'brote') S.res.slice(0, 4).forEach(p => { p.bar = 100; }); if (d.si && !d.si(S)) continue; M.lanza(S, k); assert.ok(d.tx(S).length > 0, k); M.decidir(S, i); if (S.duelo) M.finDuelo(S, i ? 0 : 14); S.tSuc = 1e9; if (S.juego) M.finJuego(S, i ? 0 : 99); let fin = 0; for (let s = 0; s < 110 && !fin; s++) { corre(S, 1); fin = !S.reto && !S.visita && !S.duelo && !S.juego; } assert.ok(fin, `${k} se queda colgado`); assert.ok(Number.isFinite(S.caja) && Number.isFinite(S.fama), k); }
 });
 
 test('nadie se queda clavado', () => {
@@ -60,8 +60,38 @@ test('un ala comprada siempre tiene por dónde entrar', () => {
   for (const n of [...D.NIVELES.keys(), 'libre']) { const S = M.nueva(n, 1); S.caja = 1e6; const e = M.entrada(S); S.def.alas && S.def.alas.forEach((a, i) => { M.comprarAla(S, i); const [x, y, w, h] = a.r, c = S.M.campo(e.x | 0, e.y | 0); assert.ok(c[S.M.N(x + (w >> 1), y + (h >> 1))] >= 0, `${S.def.n}, ala ${i}`); }); }
 });
 
+test('una excursión sale, tiene percance, vuelve entera y trae recuerdo', () => {
+  const S = jugar(4, 3, 5); S.final = ''; S.sigue = 1; S.caja = 5e4; S.via.est = ''; S.via.enfriar = 0; S.reto = S.visita = null; S.res.forEach(r => { r.ach = null; }); S.tAch = S.tSuc = 1e9; const n = S.via.n; assert.equal(M.planear(S, { d: 'museo', gorras: 1, bocas: 1 }), ''); let fuera = 0, per = 0; for (let i = 0; i < 320 && S.via.n === n; i++) { if (S.suceso === 'percance') per = 1; corre(S, 1); fuera = Math.max(fuera, S.res.filter(r => r.est === 'fuera').length); } assert.ok(fuera >= 2, 'no ha ido nadie'); assert.equal(S.via.n, n + 1); assert.ok(S.res.every(r => r.est !== 'fuera'), 'alguien no ha vuelto'); assert.ok(S.regalos.croquetona > 0); assert.match(M.planear(S, { d: 'playa' }), /mes/);
+  const L = []; for (let y = 0; y < S.def.H; y++) for (let x = 0; x < S.def.W; x++) if (!M.sePuede(S, 'obj', { t: 'croquetona', x, y })) L.push([x, y]); const k = S.regalos.croquetona, c = S.caja; assert.equal(M.construir(S, 'obj', { t: 'croquetona', x: L[0][0], y: L[0][1] }), ''); assert.equal(S.regalos.croquetona, k - 1); assert.equal(S.caja, c); M.demoler(S, 'obj', S.objs.at(-1).id); assert.equal(S.regalos.croquetona, k);
+});
+
+test('a la planta de arriba se sube en ascensor, y si se rompe lo arregla un manitas', () => {
+  const S = M.nueva(11, 2); S.caja = 1e6; const [x, y, w, h] = S.def.alas[1].r, e = M.entrada(S), k = () => S.M.campo(e.x | 0, e.y | 0)[S.M.N(x + (w >> 1), y + (h >> 1))]; assert.ok(k() < 0, 'se llega sin comprarla'); assert.equal(M.comprarAla(S, 1), ''); assert.ok(k() > 0, 'no se puede subir');
+  pon(S, 'cocina', 'comedor'); assert.equal(M.construir(S, 'sala', { t: 'dorm', x: x + 4, y: y + 1, w: 5, h: 3, l: 0, p: 2 }), ''); contrata(S, 'coc', 'aux', 'man'); S.tSuc = S.tAch = 1e9; corre(S, 150); assert.ok(S.res.some(r => r.hab), 'nadie duerme arriba'); assert.ok(S.asc.uso > 0, 'nadie usa el ascensor'); S.asc.rota = 1; corre(S, 90); assert.equal(S.asc.rota, 0); assert.match(M.demoler(S, 'obj', S.objs.find(o => o.t === 'ascensor').id), /edificio/);
+});
+
+test('los que asaltan la nevera vuelven a la cama con el turno de noche', () => {
+  const asaltos = con => { const S = jugar(6, 3, 7); S.final = ''; S.sigue = 1; S.caja = 1e6; S.tSuc = S.tAch = 1e9; S.cuentas = {}; S.plant.filter(p => p.p === 'aux').slice(0, con).forEach(p => { p.turno = 1; }); corre(S, 480); assert.ok(S.plant.every(p => p.est !== 'fuera' || p.turno || p.acc === 'conduce' || p.acc === 'viaje')); return [S.cuentas.asaltos || 0, S.cuentas.noct || 0]; }; const a = asaltos(0), b = asaltos(3); assert.ok(a[0] > 0, 'nadie asalta la nevera'); assert.ok(b[1] > 0, 'nadie los devuelve a la cama'); assert.ok(b[0] < a[0], `${a[0]} asaltos sin turno, ${b[0]} con turno`);
+});
+
+test('la dentadura se atrapa y la urgencia pasa la primera', () => {
+  const S = jugar(9, 3, 5); S.final = ''; S.sigue = 1; S.suceso = ''; S.reto = null; const p = S.res.find(r => !r.ach && r.est !== 'fuera'); p.ach = { t: 'dentadura', diag: 0, fallos: 0 }; p.pac = 100; M.paso(S, .1); assert.equal(S.dent.length, 1); assert.ok(M.atrapar(S, S.dent[0].id)); assert.equal(p.ach.diag, 100); corre(S, 2); assert.equal(S.dent.length, 0);
+  const o = S.salas.find(q => D.SALAS[q.t].serv && q.t !== 'consulta'), { ponerCola, mayor } = M._; const L = [0, 1, 2].map(() => { const v = mayor(S, 'v'); S.vis.push(v); return v; }); o.cola.length = 0; ponerCola(S, L[0], o); ponerCola(S, L[1], o); L[2].urg = 1; ponerCola(S, L[2], o); assert.equal(o.cola[0], L[2].id);
+});
+
+test('hay boda, amistades y vecinos que cuentan su historia', () => {
+  const S = jugar(11, 3, 40); assert.ok(S.bodas > 0); assert.ok(S.res.filter(r => r.casado).length !== 1); assert.ok(S.fiestas >= 10); assert.ok(S.album.length > 0); assert.ok(S.res.every(r => r.vec == null || D.VECINOS[r.vec][2] == null || D.VECINOS[r.vec][2] === (r.f ? 1 : 0)), 'historia que no pega');
+});
+
+test('el reto de la semana es el mismo toda la semana y cambia las reglas', () => {
+  const a = D.semana(new Date(2027, 0, 4)), b = D.semana(new Date(2027, 0, 10)), c = D.semana(new Date(2027, 0, 11)); assert.deepEqual(a, b); assert.notEqual(a.id, c.id); assert.equal(D.semana(new Date(2026, 11, 31)).id, '2026-53'); for (let i = 0; i < 300; i++) { const R = D.semana(new Date(2027, 0, 4 + i * 7)); assert.ok(D.NIVELES[R.nivel] && R.mods.every(k => D.MODS[k]) && R.mods[0] !== R.mods[1]); }
+  const S = M.nueva(3, 5, { mods: ['pobre', 'banco'], semana: 'x' }), N = M.nueva(3, 5); assert.ok(S.caja < N.caja); assert.match(M.credito(S, 5000), /banco/); const X = M.cargar(M.guardar(S)); assert.match(M.credito(X, 5000), /banco/); assert.equal(X.def.n, N.def.n);
+});
+
+test('en modo tranquilo no hay quiebra', () => { const S = M.nueva(1, 2, { tranq: 1 }); S.caja = -9e4; corre(S, 400); assert.equal(S.final, ''); assert.equal(M.estrellas(S), 1); });
+
 test('se abren partidas guardadas con la versión anterior', () => {
   const S = jugar(3, 3, 3), v = JSON.parse(M.guardar(S)); for (const k of ['fam', 'fa', 'coc', 'cd', 'duelo', 'duelos', 'edi']) delete v[k]; v.acum = { res: 3, curas: 0 }; v.cand = v.cand.filter(c => !c || c.p !== 'con'); v.salas.forEach(o => { if (o.t === 'bano') o.occ = []; if (o.t === 'dia') { o.occ.push(0); o.pocc = []; } }); const X = M.cargar(JSON.stringify(v)); X.final = ''; X.sigue = 1; corre(X, 200); assert.ok(X.coc.platos > 0 && Number.isFinite(X.caja) && Number.isFinite(X.fama)); assert.ok(X.cand.some(c => c && c.p === 'con'));
 });
 
-test('los once pueblos se pueden ganar siguiendo a Reme', () => { for (let n = 0; n < D.NIVELES.length; n++) { const S = jugar(n, 3, 40); assert.equal(S.final, 'exito', `${D.NIVELES[n].n}: ${S.final || 'sin acabar'}`); } });
+test('los doce pueblos se pueden ganar siguiendo a Reme', () => { for (let n = 0; n < D.NIVELES.length; n++) { const S = jugar(n, 3, 40); assert.equal(S.final, 'exito', `${D.NIVELES[n].n}: ${S.final || 'sin acabar'}`); } });
