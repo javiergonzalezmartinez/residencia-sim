@@ -88,13 +88,34 @@ test('el reto de la semana es el mismo toda la semana y cambia las reglas', () =
   const S = M.nueva(3, 5, { mods: ['pobre', 'banco'], semana: 'x' }), N = M.nueva(3, 5); assert.ok(S.caja < N.caja); assert.match(M.credito(S, 5000), /banco/); const X = M.cargar(M.guardar(S)); assert.match(M.credito(X, 5000), /banco/); assert.equal(X.def.n, N.def.n);
 });
 
+test('el arranque: don Anselmo no pasa hambre, se cura y las puertas se abren una vez', () => {
+  const S = M.apertura(M.nueva(0, 5)), sala = t => assert.equal(M.construir(S, 'sala', M.buscaSitio(S, t)), ''), ficha = p => M.contratar(S, S.cand.findIndex(c => c && c.p === p)); corre(S, 60); const a = S.res[0];
+  assert.equal(S.res.length, 1); assert.equal(S.t, 0); assert.ok(a.ach && a.com > 80); sala('dorm'); corre(S, 5); assert.ok(a.hab); sala('siesta'); ficha('aux'); corre(S, 45); assert.equal(S.curas, 1); assert.equal(a.ach, null); const c = S.caja;
+  corre(S, 30); assert.equal(S.caja, c); M.abrir(S); assert.equal(S.abre, 0); corre(S, 12); assert.ok(S.t > 5 && S.res.length > 1); assert.equal(M.cargar(M.guardar(S)).res[0].nom, a.nom);
+});
+
+test('Reme solo pide lo que se puede contratar o construir en ese pueblo', () => {
+  for (let n = 0; n < D.NIVELES.length; n++) { const S = M.nueva(n, 9), sal = M.abiertas(n, 'salas'); for (let i = 0; i < 14; i++) S.mugre.push({ id: 9e5 + i, x: 7 + i % 6, y: 9 }); for (let i = 0; i < 900; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.final = ''; if (i % 20) continue; const c = M.consejo(S); if (c[1] === 'personal') { assert.ok(M.oficios(S).includes(c[2]), c[0]); M.contratar(S, S.cand.findIndex(x => x && x.p === c[2])); } if (c[1] === 'construir' && D.SALAS[c[3]]) { assert.ok(sal.includes(c[3]), c[0]); const o = M.buscaSitio(S, c[3]); if (o) M.construir(S, 'sala', o); } } }
+});
+
+test('las treinta historias empiezan, se resuelven y pagan una sola vez', () => {
+  assert.equal(D.CUENTOS.length, D.VECINOS.length); const base = M.guardar(jugar(4, 3, 4)); for (let v = 0; v < D.CUENTOS.length; v++) {
+    const S = M.cargar(base); S.final = ''; S.sigue = 1; S.tuto = -1; S.caja = 60000; const p = S.res.find(r => r.est !== 'fuera' && !r.esp); p.vec = v; p.f = D.VECINOS[v][2] == null ? p.f : D.VECINOS[v][2]; S.cu = { a: null, h: {}, esp: 0, llama: p.id }; const h0 = S.caja; p.hab = p.hab || 1;
+    assert.ok(M.atiende(S, p)); assert.ok(M.SUCESOS.cuentoA.tx(S).length > 20); M.decidir(S, 0); let g = 0; while (S.suceso !== 'cuentoF' && g++ < 4000) {
+      const e = M.encargo(S), a = S.cu.a; assert.ok(a, 'se ha perdido la historia ' + v); if (a.c.length) M.mira(S, a.c[0].id); else if (e && e.ir) { const [c, , t] = e.ir, o = c && D.SALAS[t] ? M.buscaSitio(S, t) : null; if (o) M.construir(S, 'sala', o); else if (!D.SALAS[t]) for (let i = 0; i < 40; i++) M.construir(S, 'obj', { t, x: 5 + i % 9, y: 6 + (i / 9 | 0) }); else for (const q of S.salas.filter(s => s.t === 'siesta' || s.t === 'gim')) M.demoler(S, q.id); }
+      else for (const q of [...S.res, ...S.plant]) if (M.pregunta(S, q)) break; if (S.suceso && S.suceso !== 'cuentoF') { M.decidir(S, 0); continue; } if (S.suceso) break; S.juego = null; S.duelo = null; S.reto = null; S.final = ''; for (const r of S.res) { r.sat = 80; r.com = r.cui = 90; } M.paso(S, .1);
+    }
+    assert.equal(S.suceso, 'cuentoF', D.CUENTOS[v].ti); assert.equal(M.opciones(S).length, 2); const c = S.caja; M.decidir(S, 1); assert.equal(S.suceso, 'cuentoR'); assert.equal(S.caja, c + 400); assert.equal(S.cu.h[v], 1); assert.ok(!/[{|}]/.test(M.SUCESOS.cuentoR.tx(S))); M.decidir(S, 0); assert.equal(S.cu.a, null); assert.equal(M.cargar(M.guardar(S)).cu.h[v], 1);
+  }
+});
+
 test('la lluvia empieza y acaba una vez al mes, aunque la partida avance', () => {
   const S = M.nueva('libre', 11); S.caja = 1e6; let cambios = 0, antes = false, mes = 0, max = 0, llovio = 0; for (let i = 0; i < M.DIA * 14 * 10; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.final = ''; if (S.mes !== mes) { mes = S.mes; cambios = 0; } const a = M.clima(S).lluvia > .05; if (a !== antes) { antes = a; cambios++; max = Math.max(max, cambios); llovio += a; } }
   assert.ok(max <= 2, 'cambia ' + max + ' veces en un mes'); assert.ok(llovio > 1, 'no llueve');
 });
 
 test('el gato duerme donde hay sitio y se va si alguien lo quiere', () => {
-  const S = jugar(4, 3, 4); S.final = ''; S.sigue = 1; let veces = 0, sent = 0; for (let i = 0; i < 9000; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.reto = null; S.final = ''; const l = M.duermeGato(S); if (l) { veces++; const o = M.lugar(S, l.o); assert.ok(o); if (!l.c) sent = Math.max(sent, (o.t === 'pers' ? o.pocc : o.occ)[l.i] ? 1 : 0); } }
+  const S = jugar(4, 3, 4); S.final = ''; S.sigue = 1; let veces = 0, sent = 0; for (let i = 0; i < 9000; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.juego = null; S.duelo = null; S.reto = null; S.final = ''; const l = M.duermeGato(S); if (l) { veces++; const o = M.lugar(S, l.o); assert.ok(o); if (!l.c) sent = Math.max(sent, (o.t === 'pers' ? o.pocc : o.occ)[l.i] ? 1 : 0); } }
   assert.ok(veces > 200, 'el gato no duerme'); assert.equal(sent, 0);
 });
 
@@ -113,3 +134,8 @@ test('se abren partidas guardadas con la versión anterior', () => {
 });
 
 test('los doce pueblos se pueden ganar siguiendo a Reme', () => { for (let n = 0; n < D.NIVELES.length; n++) { const S = jugar(n, 3, 40); assert.equal(S.final, 'exito', `${D.NIVELES[n].n}: ${S.final || 'sin acabar'}`); } });
+
+test('la copia sin conexión incluye todo lo que carga la página', () => {
+  const fs = require('node:fs'), lee = f => fs.readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), h = lee('index.html'), sw = lee('sw.js'), m = JSON.parse(lee('manifest.webmanifest')), F = [...h.matchAll(/(?:src|href)="((?:js|css|iconos)\/[^"]+)"/g)].map(x => x[1]);
+  assert.ok(F.length > 18); for (const f of F) assert.ok(sw.includes(`'${f}'`), `falta en sw.js: ${f}`); for (const [, f] of sw.matchAll(/'((?:js|css|iconos)\/[^']+)'/g)) assert.ok(lee(f).length, f); assert.ok(h.includes(sw.match(/TIPOS = '([^']+)'/)[1])); for (const i of m.icons) assert.ok(lee(i.src).length);
+});

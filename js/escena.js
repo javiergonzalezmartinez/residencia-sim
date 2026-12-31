@@ -43,6 +43,7 @@ const Escena = (() => {
     for (const p of S.palomas) h(p.x, p.y, (a, b) => { const vu = p.vx != null; D.pega(g, D.paloma(vu ? 1 + (Math.floor(t / 90) & 1) : 0, p.dir || 1), a, b - (vu ? 26 : 0)); g.strokeStyle = '#f0b429'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, 13, 6.5, 0, 0, 7); g.stroke(); });
     const aro = (a, b, w) => { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; const q = w + Math.sin(t / 170) * 1.6; g.beginPath(); g.ellipse(a, b, q, q / 2, 0, 0, 7); g.stroke(); };
     for (const d of S.dent) h(d.x, d.y, (a, b) => { aro(a, b, 15); D.pega(g, D.dentadura(Math.floor(t / 130 + d.id) & 1, d.dir || 1), a, b - Math.abs(Math.sin(t / 110 + d.id)) * 7); });
+    if (S.cu.a) for (const p of S.cu.a.c) h(p.x, p.y, (a, b) => { aro(a, b, 15); D.pega(g, D.brillo(Math.floor(t / 170 + p.id) & 3), a, b - 1 - Math.abs(Math.sin(t / 400 + p.id)) * 3); });
     if (!S.apagon) for (const p of S.puntos) h(p.x, p.y, (a, b) => { aro(a, b, 19); D.pega(g, D.punto(p.t, Math.floor(t / 160 + p.id) & 3), a, b); });
     if (S.tarta) h(S.tarta.x + .5, S.tarta.y + .5, (a, b) => D.pega(g, D.tarta(Math.floor(t / 150) & 1), a, b));
     if (S.hoguera > 0) h(M.parada(S).x + 6, S.def.H - 4.4, (a, b) => D.hoguera(g, a, b, t));
@@ -69,6 +70,7 @@ const Escena = (() => {
     if (S.coc.olor > 0) for (const o of S.salas) if (o.t === 'cocina' || o.t === 'despensa') { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 26); D.humo(g, a, b, t, false, '#8fae3f'); }
     if (S.asc.rota) for (const o of S.objs) if (o.t === 'ascensor') { const [a, b] = D.iso(o.x + .5, o.y + .5, 56 + Math.sin(t / 200) * 3); D.humo(g, a, b + 40, t, true); D.pega(g, D.globo('obra'), a, b); }
     iluminar(t, hora, x0, y0, x1, y1); resplandor(t, nocheDe(hora)); llueve(t, x0, y0, x1, y1); cielo(t, hora, x0, y0, x1, y1);
+    if (est.fiesta > t) adornos('carnaval', t, x0, y0, x1, y1, false);
     if (S.fiesta > 0) { farolillos(t); adornos(S.tema, t, x0, y0, x1, y1, M.esNoche(S) || hora > 19.5); }
     if (S.levante > 0) { g.strokeStyle = '#fff9'; g.lineWidth = 1.6 / cam.z; g.beginPath(); for (let j = 0; j < 30; j++) { const a = x0 + ((j * 137 + t * .55) % (x1 - x0 + 200)) - 100, b = y0 + (j * 71 % 100) / 100 * (y1 - y0); g.moveTo(a, b); g.quadraticCurveTo(a + 30, b - 6, a + 64, b + 10); } g.stroke(); }
     if (!foto) { for (const [a, b, q] of globos) D.pega(g, D.globo(q), a, b); efectos(dt); }
@@ -76,7 +78,7 @@ const Escena = (() => {
   }
   // Flechas en el borde hacia lo que pide un toque y no se ve
   function guias(t) {
-    const L = [...S.dent, ...S.puntos, ...S.palomas, ...M.tocables(S), ...S.res.filter(p => p.bos), ...M.enfermos(S)]; if (!L.length) return; const { vw, vh, dpr } = est, x0 = 20, x1 = vw - 20, y0 = 172, y1 = vh - 158, cx = vw / 2, cy = (y0 + y1) / 2, ya = []; if (y1 - y0 < 120) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const L = [...S.dent, ...(S.cu.a && S.cu.a.t > 10 ? S.cu.a.c : []), ...S.puntos, ...S.palomas, ...M.tocables(S), ...S.res.filter(p => p.bos), ...M.enfermos(S)]; if (!L.length) return; const { vw, vh, dpr } = est, x0 = 20, x1 = vw - 20, y0 = 172, y1 = vh - 158, cx = vw / 2, cy = (y0 + y1) / 2, ya = []; if (y1 - y0 < 120) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const p of L.slice(0, 24)) { const [a, b] = aPantalla(p.x, p.y, 10); if (a > 0 && a < vw && b > 70 && b < vh - 74) continue; const dx = a - cx, dy = b - cy, q = Math.min(dx ? ((dx > 0 ? x1 : x0) - cx) / dx : 9, dy ? ((dy > 0 ? y1 : y0) - cy) / dy : 9), u = cx + dx * q, v = cy + dy * q; if (ya.some(([m, n]) => Math.hypot(m - u, n - v) < 34)) continue; ya.push([u, v]); if (ya.length > 6) break; g.save(); g.translate(u, v); D.elipse(g, 0, 0, 16, 16, '#f0b429'); g.rotate(Math.atan2(dy, dx)); const k = Math.sin(t / 150) * 2; D.poli(g, [[9 + k, 0], [-4 + k, -8], [-4 + k, 8]], '#142f27'); g.restore(); }
   }
 
@@ -100,6 +102,7 @@ const Escena = (() => {
     if (p.look && p.look.ayuda) return ''; if (S.fiesta > 0 && !p.ach) return 'baila'; if (p.est === 'cola') return p.pac < 45 ? 'cruza' : ronda(p, t, ['bosteza', 'rasca', 'habla']); return p.sat < 38 ? 'cruza' : ronda(p, t, p.sat > 66 ? ['rie', 'saluda', 'palmas'] : ['rasca', 'bosteza']);
   }
   const ronda = (p, t, L) => { const c = t / 1000 + p.id * 3.71, n = Math.floor(c / 11); return c % 11 < 2.6 ? L[(n + p.id) % L.length] : ''; }; // de vez en cuando
+  const aro2 = (a, b) => { g.strokeStyle = '#c2246c'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); };
   const fuera = p => { const T0 = S.M, x = p.x | 0, y = p.y | 0; return x < 0 || y < 0 || x >= T0.W || y >= T0.H || !T0.den[T0.N(x, y)]; };
 
   function gente(p, a, b, t, cerca, globos, sel) {
@@ -115,6 +118,7 @@ const Escena = (() => {
     if (p.sosp) D.humo(g, a + 6, b - 24, t, false, '#8fae3f'); if (p.k === 'f') { const q = p.sosp ? 'bano' : p.tipo === 'hija' && p.acc === 'visita' && p.charla < 2 ? 'pregunta' : p.tipo === 'yerno' && p.pac < 9 ? 'reloj' : ''; if (p.sosp) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); } if (q && (cerca || p.sosp)) globos.push([a, y - (sent ? 36 : 42), q]); return; }
     const alto = sent ? 34 : 41; if (p.bar > 0 && !st) { globos.push([a, y - alto - 2 + Math.sin(t / 120) * 2, 'bano']); g.strokeStyle = '#8fae3f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; } if (st && p.pregunta > 0) { p.pregunta -= .016; globos.push([a, y - 42, 'pregunta']); return; } if (p.bos) { globos.push([a, y - alto - 2 + Math.sin(t / 150) * 2, 'bosteza']); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
     const r = S.reto, pi = st || !r && !p.noc ? '' : p.noc ? 'luna' : r.t === 'ola' && p.sed ? 'sed' : r.t === 'disfraz' && p.k === 'r' && !p.disf ? 'disfraz' : r.t === 'urgencia' && p.urg ? 'urg' : ''; if (pi) { globos.push([a, y - alto - 2 + Math.sin(t / 130) * 2, pi]); g.strokeStyle = pi === 'urg' ? '#d8283b' : '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
+    if (S.cu.llama === p.id) { globos.push([a, y - alto - 2 + Math.sin(t / 200) * 2, 'cuento']); aro2(a, b); return; } if (cerca && S.cu.a && !p.ach && M.preguntable(S, p)) { globos.push([a, y - alto - 1, 'duda']); return; }
     if (!foto && p.ach && !st && cerca && p.acc !== 'servicio') D.aura(g, p, a, y, t, alto);
     let q = ''; if (!st) { if (p.acc === 'viaje') q = 'mochila'; else if (p.falta) q = 'falta'; else if (p.pide && !p.atiende || p.atiende) q = 'cuida'; else if (p.sat < 36 && !p.ach) q = 'enfado'; else if (p.est === 'usa' && p.acc === 'come') q = 'come'; } else if (p.acc === 'viaje') q = 'mochila'; else if (p.acc === 'descansa' && p.est === 'usa') q = 'cafe'; else if (['limpia', 'riega', 'arregla'].includes(p.acc) && p.est === 'usa') q = 'obra';
     if (q && (cerca || q === 'enfado')) globos.push([a - (p.ach && !st ? 14 : 0), y - alto - (p.ach && !st ? -4 : 1), q]);

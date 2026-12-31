@@ -594,13 +594,13 @@ const Motor = (() => {
     const i = uno(S, F), c = punto(o, t === 'dorm' ? [st[i][0] - .14, 1.1] : st[i]); g.lecho = { o: o.id, i, c: t === 'dorm' ? 1 : 0 }; irA(g, c.x, c.y); return true;
   }
   function pasoGato(S, g, dt) {
-    if (g.est === 'anda') { const r = mover(S, g, dt, S.palomas.length ? 3.6 : 1.7); if (r) { g.est = 'usa'; if (r === 'perdido') g.lecho = null; g.t = S.palomas.length ? .3 : g.lecho ? 18 + azar(S) * 22 : 3 + azar(S) * 9; } } else if (g.lecho && (S.palomas.length || !libreGato(S, g))) { g.lecho = null; g.t = .2; efecto(S, g.x, g.y, 'Miau', 'medio'); } else if ((g.t -= dt) <= 0) { const iba = g.lecho; g.lecho = null; if (!iba && !S.palomas.length && azar(S) < .45 && echarse(S, g)) return; if (S.palomas.length) { const p = S.palomas[0], k = S.M.N(p.x | 0, p.y | 0); if (S.M.campo(g.x | 0, g.y | 0)[k] >= 0) irA(g, p.x, p.y); else pasear(S, g, 'ronda'); } else pasear(S, g, 'ronda'); }
+    if (g.est === 'anda') { const r = mover(S, g, dt, S.palomas.length ? 3.6 : 1.7); if (r) { g.est = 'usa'; if (r === 'perdido' || g.lecho && !libreGato(S, g)) g.lecho = null; g.t = S.palomas.length ? .3 : g.lecho ? 18 + azar(S) * 22 : 3 + azar(S) * 9; } } else if (g.lecho && (S.palomas.length || !libreGato(S, g))) { g.lecho = null; g.t = .2; efecto(S, g.x, g.y, 'Miau', 'medio'); } else if ((g.t -= dt) <= 0) { const iba = g.lecho; g.lecho = null; if (!iba && !S.palomas.length && azar(S) < .45 && echarse(S, g)) return; if (S.palomas.length) { const p = S.palomas[0], k = S.M.N(p.x | 0, p.y | 0); if (S.M.campo(g.x | 0, g.y | 0)[k] >= 0) irA(g, p.x, p.y); else pasear(S, g, 'ronda'); } else pasear(S, g, 'ronda'); }
   }
   const duermeGato = S => S.gato && S.gato.lecho && S.gato.est === 'usa' ? S.gato.lecho : null;
   const nombre = S => S.nomb || D.CASAS[Math.abs(S.cielo * 7 + (S.nivel === 'libre' ? 5 : S.nivel)) % D.CASAS.length];
   function paso(S, dt) {
     if (S.suceso || S.duelo || S.juego || S.final && !S.sigue) return; if (S.pend) { S.pend = 0; S.suceso = 'resultado'; return; } if (S.pendAch) { S.pendAch = 0; S.dato = S.ach[S.ach.length - 1]; S.suceso = 'nuevo'; return; } if (!S.fx) S.fx = [];
-    const f = S.t / DIA, noche = esNoche(S); S.acum.res += dt * S.res.length;
+    if (S.abre) return pasoApertura(S, dt); const f = S.t / DIA, noche = esNoche(S); S.acum.res += dt * S.res.length;
     // llegadas
     if (!noche && f > .02) {
       S.tRes -= dt * (S.def.llegan || 1) * (.35 + S.fama / 62) * lim(2.1 - S.precio * 1.1, .15, 1.5) * (S.def.rival ? lim(1.15 - S.rival / 260, .7, 1.1) : 1);
@@ -628,6 +628,16 @@ const Motor = (() => {
     }
     S.t += dt; if (S.t >= DIA) { S.t -= DIA; cierreMes(S); }
   }
+
+  // ---------- Antes de abrir las puertas ----------
+  // El primer pueblo empieza con una sola persona: don Anselmo, que ha llegado andando dormido. No corre el reloj ni pasa hambre nadie
+  function apertura(S) {
+    const m = S.objs.find(o => o.t === 'mostrador'), r = mayor(S, 'r'); Object.assign(r, { f: 0, nom: 'Don Anselmo Cabezada', vec: 0, edad: 81, look: { pelo: 'calvo', tono: 1, ropa: 1, gafas: 0, ayuda: '' }, ach: { t: 'siesta', diag: 100, fallos: 0 }, dieta: '', sat: 60, x: m.x - 1.5, y: m.y - 1.6, est: 'libre', t: 0 }); S.res.push(r); S.ach = ['siesta']; S.vistoAch = 'siesta'; S.abre = 1; return S;
+  }
+  function pasoApertura(S, dt) {
+    if (!S.fx) S.fx = []; const r = S.res[0]; if (r) { for (const k of ['com', 'cui', 'oci', 'des']) r[k] = Math.max(r[k], 86); r.pac = 100; r.prox = 60; r.pide = 0; if (cuenta(S, 'dorm')) { const c = !r.hab && camaLibre(S); if (c) { r.hab = c[0].id; r.cama = c[1]; sentar(S, r, c[0], c[1], 'duerme'); } vivir(S, r, dt); } } atender(S, dt); for (const e of S.plant) { e.ene = Math.max(e.ene, 80); trabajar(S, e, dt); }
+  }
+  function abrir(S) { if (!S.abre) return; S.abre = 0; S.tRes = .3; S.tSuc = DIA * 1.5; S.mega = 'Puertas abiertas. Se ruega entrar de uno en uno y despiertos.'; }
 
   // ---------- Partida ----------
   function nueva(nivel = 0, sem = Date.now() & 0xffffff, op = {}) {
@@ -679,14 +689,15 @@ const Motor = (() => {
     if (conF(S, 'cocina') && !raciones(S) && !S.coc.ped && n) yield ['No queda nada que servir. Pide comida.', 'gestion', 'cocina']; if (malas(S) && S.coc.olor > 6) yield ['Algo huele raro en la cocina. Mira la nevera.', 'gestion', 'cocina'];
     if (S.caja < 0) yield ['Estás en números rojos. Pide un crédito o sube la tarifa.', 'gestion', 'dinero']; if (rota && !cuantos(S, 'man')) yield ['Ha explotado una máquina y no hay manitas. Contrata a uno.', 'personal', 'man'];
     if (f) yield [falta[f] > 1 ? `Hay ${falta[f]} personas que necesitan esto: ${SALAS[f].n.toLowerCase()}.` : `Alguien necesita esto: ${SALAS[f].n.toLowerCase()}.`, 'construir', SALAS[f].g, f];
-    for (const o of S.salas) if (SALAS[o.t].serv && o.cola.length && !o.pocc.some(x => x)) { const q = SALAS[o.t].quien; if (cuantos(S, q) < S.salas.filter(s => SALAS[s.t].quien === q && s.cola.length).length || !cuantos(S, q)) yield [`En ${SALAS[o.t].n.toLowerCase()} hay gente y no hay quien atienda. Falta plantilla: ${PUESTOS[q].pl.toLowerCase()}.`, 'personal', q]; }
+    for (const o of S.salas) if (SALAS[o.t].serv && o.cola.length && !o.pocc.some(x => x)) { const q = SALAS[o.t].quien; if (cuantos(S, q) < S.salas.filter(s => SALAS[s.t].quien === q && s.cola.length).length || !cuantos(S, q)) yield [`Hay cola y nadie atiende: ${SALAS[o.t].n.toLowerCase()}. Falta plantilla: ${PUESTOS[q].pl.toLowerCase()}.`, 'personal', q]; }
     if (conF(S, 'furgo') && cuenta(S, 'dia') && !cuantos(S, 'con')) yield ['La furgoneta está en la puerta y no hay quien la lleve. Contrata a alguien.', 'personal', 'con'];
     const h = S.hist.at(-1), puede = sueldos(S) + 700 < (h ? h.cuotas + h.curas + h.dia : n * CUOTA) + Math.max(0, S.caja) * .22; // no se aconseja contratar lo que no se puede pagar
+    if (h && S.mes > 2 && n > 5 && S.caja < 4500 && h.neto < 1100 && S.fama > 62 && S.precio < 1.15) yield ['Se va lo mismo que entra. Con esta fama puedes subir la tarifa.', 'gestion', 'dinero', 'tarifa'];
     if (n > 3 && !cuenta(S, 'salon')) yield ['Se aburren. Un salón con tele y dominó obra milagros.', 'construir', 'vida', 'salon']; const esp = S.res.filter(r => r.pide && !r.atiende).length; if (esp > 2 + n * .18 && puede) yield [`Hay ${esp} residentes pidiendo ayuda. Contrata auxiliares.`, 'personal', 'aux'];
-    if (S.mugre.length > 9 && cuantos(S, 'man') < .6 + (n + S.salas.length) / 13 && (puede || !cuantos(S, 'man'))) yield ['Esto está hecho una cuadra. Más manitas.', 'personal', 'man']; if (S.salas.some(o => SALAS[o.t].maq && o.uso > 75) && !cuantos(S, 'man')) yield ['Una máquina echa chispas. Contrata un manitas antes de que explote.', 'personal', 'man'];
+    if (S.mugre.length > 9 && cuantos(S, 'man') < .6 + (n + S.salas.length) / 13 && (puede || !cuantos(S, 'man'))) yield [cuantos(S, 'man') ? 'Esto está hecho una cuadra. Más manitas.' : 'Esto está hecho una cuadra. Contrata a un manitas: limpia, arregla y riega.', 'personal', 'man']; if (S.salas.some(o => SALAS[o.t].maq && o.uso > 75) && !cuantos(S, 'man')) yield ['Una máquina echa chispas. Contrata un manitas antes de que explote.', 'personal', 'man'];
     if (n > cuantos(S, 'coc') * 20) yield ['La cocina no da abasto. Otra persona, por favor.', 'personal', 'coc']; if (n * .5 > asientos(S)) yield ['Comen por turnos y de pie. Amplía el comedor.', 'construir', 'vida', 'comedor'];
     const sin = n > 1 && S.ach.map(a => ACHAQUES[a].sala).find(t => !cuenta(S, t)); if (sin && sin !== f && (S.def.tutorial || S.caja > precioSala(sin, ...SALAS[sin].min) + 400)) yield [`Todavía falta esto: ${SALAS[sin].n.toLowerCase()}. Hazle sitio antes que a nada.`, 'construir', SALAS[sin].g, sin];
-    if (cola) yield [`Mira qué cola en ${SALAS[cola.t].n.toLowerCase()}. Otra igual ayudaría.`, 'construir', SALAS[cola.t].g, cola.t]; if (L.includes('pers') && S.plant.length > 5 && !cuenta(S, 'pers')) yield ['La plantilla descansa en el suelo. Ponles una sala.', 'construir', 'vida', 'pers'];
+    if (cola) yield [`Qué cola tienes ahí: ${SALAS[cola.t].n.toLowerCase()}. Otra sala igual ayudaría.`, 'construir', SALAS[cola.t].g, cola.t]; if (L.includes('pers') && S.plant.length > 5 && !cuenta(S, 'pers')) yield ['La plantilla descansa en el suelo. Ponles una sala.', 'construir', 'vida', 'pers'];
     if (L.includes('visitas') && !cuenta(S, 'visitas') && S.fa.n > 1) yield ['Las familias se quedan de pie en el pasillo, y luego lo escriben. Pon una sala de visitas.', 'construir', 'vida', 'visitas'];
     if (L.includes('despensa') && !cuenta(S, 'despensa') && n > 6 && (S.coc.tirado > 7 || S.def.siempre === 'calor')) yield ['La comida se echa a perder. Una despensa la conserva.', 'construir', 'vida', 'despensa'];
     if (S.cd.falta && !cuantos(S, S.cd.falta)) yield [`El taller se ha quedado sin nadie que lo lleve. Falta plantilla: ${PUESTOS[S.cd.falta].pl.toLowerCase()}.`, 'personal', S.cd.falta];
@@ -695,7 +706,7 @@ const Motor = (() => {
     if (camas(S) - n < 2 && S.espera > 1) yield [`No quedan camas y ${S.espera} familias han llamado. Más dormitorios.`, 'construir', 'vida', 'dorm']; if (L.includes('dia') && !cuenta(S, 'dia') && (n > 7 || n > 3 && S.def.usuarios)) yield ['Con un centro de día vendría gente a diario, y pagan bien.', 'construir', 'vida', 'dia'];
     if (L.includes('bano') && n > 9 && !cuenta(S, 'bano')) yield ['Un baño adaptado haría que cada ayuda cundiera más.', 'construir', 'vida', 'bano']; if (S.def.meta && S.def.meta.inventos && !cuenta(S, 'taller')) yield ['Este pueblo pide inventos. Monta un taller.', 'construir', 'mejora', 'taller'];
     for (const g of G.consejos) yield* g(S);
-    if (S.peti && !S.peti.hecha) yield [`${GENTE[S.peti.k].corto || GENTE[S.peti.k].n} sigue esperando: ${PETICIONES[S.peti.k].n.toLowerCase()}.`, 'objetivos']; yield ['Todo en orden. Me da mala espina.', 'objetivos'];
+    if (S.peti && !S.peti.hecha) yield [`${GENTE[S.peti.k].corto || GENTE[S.peti.k].n} sigue esperando: ${PETICIONES[S.peti.k].n.toLowerCase()}.`, ...(S.peti.k === 'flora' && S.caja > 900 ? ['construir', 'objs', 'maceta'] : ['objetivos'])]; yield ['Todo en orden. Me da mala espina.', 'objetivos'];
   }
   // ¿Queda hueco para esta sala? Se recuerda hasta la próxima obra
   const hueco = (S, t) => { const h = S.M.hu || (S.M.hu = {}); return h[t] ?? (h[t] = !!(buscaSitio(S, t, 0, 0, 60) || buscaSitio(S, t, ...SALAS[t].min, 60))); };
@@ -707,6 +718,6 @@ const Motor = (() => {
   const guardar = S => { const { M, fx, ...r } = S; return JSON.stringify(r); };
   function cargar(t) { const S = typeof t === 'string' ? JSON.parse(t) : t; if (!S || S.v !== 3) return null; Object.defineProperty(S, 'def', { get: () => defDe(S), enumerable: false }); S.fx = []; if (S.cielo == null) S.cielo = Math.abs(S.sem) % 9973; completa(S); rehacer(S); return S; }
 
-  return { duermeGato, nombre, DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, clima, precioEstilo, estilo, decorar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
+  return { oficios, apertura, abrir, duermeGato, nombre, DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, clima, precioEstilo, estilo, decorar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
 })();
-if (typeof module !== 'undefined') { module.exports = Motor; require('./cosas.js'); require('./vida.js'); }
+if (typeof module !== 'undefined') { module.exports = Motor; require('./cosas.js'); require('./vida.js'); require('./cuentos.js'); }

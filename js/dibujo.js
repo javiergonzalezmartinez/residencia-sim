@@ -389,6 +389,8 @@ const Dibujo = (() => {
 
   // ---------- Bocadillos ----------
   const ICO = {
+    cuento(g) { [-5, 0, 5].forEach(x => elipse(g, x, 0, 1.900, 1.900, '#c2246c')); },
+    duda(g) { g.fillStyle = '#1f51a5'; g.textAlign = 'center'; g.font = "800 15px 'Baloo 2', sans-serif"; g.fillText('?', 0, 5.500); },
     sed(g) { g.fillStyle = '#3aa0d8'; g.beginPath(); g.moveTo(0, -7); g.quadraticCurveTo(7, 2, 0, 6); g.quadraticCurveTo(-7, 2, 0, -7); g.fill(); elipse(g, -1.6, 1.4, 1.2, 1.8, '#d5f0fa'); },
     disfraz(g) { g.fillStyle = '#8a5bb5'; g.beginPath(); g.moveTo(-8, -3); g.quadraticCurveTo(0, -6, 8, -3); g.quadraticCurveTo(7, 5, 2, 3); g.quadraticCurveTo(0, 1, -2, 3); g.quadraticCurveTo(-7, 5, -8, -3); g.fill(); elipse(g, -3.6, -.4, 1.9, 1.3, '#fff'); elipse(g, 3.6, -.4, 1.9, 1.3, '#fff'); },
     ronca(g) { g.fillStyle = '#c2246c'; g.font = "800 11px 'Baloo 2', sans-serif"; g.fillText('RRR', -9, 4, 18); },
@@ -424,6 +426,8 @@ const Dibujo = (() => {
   }
   // Lo que aparece suelto por el suelo y pide un toque
   const dentadura = (ab, dir) => sprite('dent' + ab + dir, -14, -18, 14, 5, g => { if (dir < 0) g.scale(-1, 1); elipse(g, 0, 1, 9, 3, '#0003'); const a = ab ? 5 : 1; placa(g, -8, -6, 16, 5, 2.4, '#e5677c'); for (let i = 0; i < 5; i++) placa(g, -6.5 + i * 2.7, -8, 2.3, 4, .7, '#fff'); placa(g, -8, -13 - a, 16, 5, 2.4, '#e5677c'); for (let i = 0; i < 5; i++) placa(g, -6.5 + i * 2.7, -10 - a, 2.3, 4, .7, '#fff'); }, 3);
+  // Algo que brilla por el suelo
+  const brillo = k => sprite('bri' + k, -16, -22, 16, 8, g => { elipse(g, 0, 0, 8, 3.400, '#26164a33'); const e = [1, .82, .66, .82][k]; g.save(); g.translate(0, -9); g.rotate(k * .2); for (const [r, w, c] of [[11 * e, 3.200, '#f0b429'], [7 * e, 2, '#fff6d6']]) for (let i = 0; i < 4; i++) { const a = i * 1.5708; poli(g, [[Math.cos(a) * r, Math.sin(a) * r], [Math.cos(a + .785) * w, Math.sin(a + .785) * w], [0, 0], [Math.cos(a - .785) * w, Math.sin(a - .785) * w]], c); } g.restore(); }, 3, borde('#7a4d00', .7));
   const punto = (t, k) => sprite('pt' + t + k, -20, -34, 20, 10, g => { if (t === 'gotera') { elipse(g, 0, 0, 14, 6, '#6fb9dc'); elipse(g, 0, 0, 8 - k, 3.4 - k * .4, '#a9dbee'); const y = -30 + k * 9; g.fillStyle = '#3aa0d8'; g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(5, y + 8, 0, y + 10); g.quadraticCurveTo(-5, y + 8, 0, y); g.fill(); } else if (t === 'fusible') { elipse(g, 0, 0, 11, 5, '#0003'); placa(g, -9, -27, 18, 26, 3, '#5b6b74'); placa(g, -7, -25, 14, 22, 2, '#e9eef0'); placa(g, -4, -22, 8, 5, 1, '#d8283b'); poli(g, [[1, -15], [-4, -9], [0, -9], [-2, -4], [4, -11], [0, -11]], '#f0b429'); if (k % 2) { linea(g, '#ffb347', 2, [9, -24], [14, -30]); linea(g, '#ffb347', 2, [11, -20], [17, -21]); linea(g, '#ffb347', 2, [-9, -24], [-14, -29]); } } else { elipse(g, 0, 1, 14, 6, '#0002'); placa(g, -12, -13 - (k % 2), 24, 13, 6, '#c2246c'); placa(g, -9, -11 - (k % 2), 18, 5, 2.500, '#e0588f'); elipse(g, 0, -6 - (k % 2), 1.800, 1.600, '#f0b429'); } }, 3);
   const tarta = k => sprite('tarta' + k, -22, -40, 22, 8, g => { elipse(g, 0, 0, 17, 7, '#0002'); g.fillStyle = '#fff'; g.fillRect(-14, -12, 28, 12); elipse(g, 0, 0, 14, 5.6, '#f2e3d0'); g.fillStyle = '#f7c5d6'; g.fillRect(-14, -13, 28, 6); elipse(g, 0, -13, 14, 5.6, '#fde3ec'); for (let i = 0; i < 7; i++) { const a = i * .9, x = Math.cos(a) * 9, y = -14 + Math.sin(a) * 3.4; placa(g, x - .8, y - 8, 1.6, 8, 0, ['#e2402f', '#1f51a5', '#1b7a5e'][i % 3]); elipse(g, x + (k ? .5 : -.5), y - 10, 1.4, 2.4, '#ffb347'); } }, 3);
   function hoguera(g, x, y, ms) {
@@ -445,9 +449,9 @@ const Dibujo = (() => {
       const L = piezas(o).map(p => ({ k: p.cx + p.cy - (p.plano ? 9 : 0), s: p.s(), x: 0, y: 0 })); for (const [q, u, v, z] of mueblesDe(o).esp) { const [i, j] = iso(u, v); L.push({ k: u + v + z, s: objeto(q), x: i, y: j }); } L.sort((p, q) => p.k - q.k).forEach(p => pega(g, p.s, p.x, p.y));
     } else pega(g, objeto(t), 0, 0);
   }
-  function cara(cv, p) { cv.width = 88; cv.height = 104; const g = cv.getContext('2d'), e = p.ach && p.ach.t === 'cardado' ? 1.5 : 2; g.scale(e, e); pega(g, persona({ ...p, dir: 1, esp2: 0 }, false, 0), 44 / e, 98 / e); }
+  function cara(cv, p, k = 1) { cv.width = 88 * k; cv.height = 104 * k; const g = cv.getContext('2d'), e = p.ach && p.ach.t === 'cardado' ? 1.5 : 2; g.scale(k, k); g.scale(e, e); pega(g, persona({ ...p, dir: 1, esp2: 0 }, false, 0), 44 / e, 98 / e); }
   // Retrato de un achaque para la tarjeta de presentación
   function achaque(cv, t) { cv.width = 260; cv.height = 260; const g = cv.getContext('2d'); g.scale(2.7, 2.7); const p = { id: 3, k: 'r', f: ['cardado', 'frio', 'croqueta', 'refran', 'nietitis'].includes(t) ? 1 : 0, dir: 1, look: { pelo: 'corto', tono: 0, ropa: 1, ayuda: '' }, ach: { t }, pac: ['cardado', 'tension'].includes(t) ? 50 : 90 }; g.save(); g.translate(48, 88); g.scale(1.25, 1.25); const s = persona(p, false, 0); pega(g, s, 0, 0); aura(g, p, 0, 0, 1700, t === 'croqueta' ? 44 : 41); g.restore(); }
 
-  return { TW, TH, iso, inv, rombo, poli, elipse, linea, placa, pega, sprite, tono, caja, baldosa, sombras, alea, hojas, cartel, COSAS, fijos, persona, GESTO, aura, marcha, humo, gato, paloma, globo, cuentaCola, mancha, autobus, furgoneta, ambulancia, paraguas, charco, muestra, dentadura, punto, tarta, hoguera, miniatura, cara, achaque, piezas, objeto, pared, VIP, SUELO };
+  return { TW, TH, iso, inv, rombo, poli, elipse, linea, placa, pega, sprite, tono, caja, baldosa, sombras, alea, hojas, cartel, COSAS, fijos, persona, GESTO, aura, marcha, humo, gato, paloma, globo, cuentaCola, mancha, autobus, furgoneta, ambulancia, brillo, paraguas, charco, muestra, dentadura, punto, tarta, hoguera, miniatura, cara, achaque, piezas, objeto, pared, VIP, SUELO };
 })();

@@ -6,10 +6,13 @@ Juego de gestión y humor para el navegador. Montas residencias de mayores en do
 
 **Jugar:** https://javiergonzalezmartinez.github.io/residencia-sim/
 
-También funciona sin conexión a un servidor: descarga el repositorio y abre `index.html`.
+En el móvil se puede instalar: queda con su icono en la pantalla de inicio y funciona sin conexión. En Android sale el botón «Instalar en el móvil» en la portada; en iPhone, ese mismo botón explica los pasos.
+
+También puedes descargar el repositorio y abrir `index.html`.
 
 ## Qué hay dentro
 
+- **Se aprende jugando:** la primera partida empieza con don Anselmo, que ha llegado dormido y sin reserva. Una cama, una máquina, alguien que la maneje, y a abrir las puertas.
 - **Doce pueblos:** ocho en tierra firme y cuatro en una isla a la que se llega en barco. Cada uno con su paisaje, sus objetivos, hasta tres estrellas y algo nuevo que aprender. Al terminar dos se abre un solar propio, sin objetivos.
 - **Dieciséis achaques** que se ven en el personaje. Primero hay que averiguar qué tiene en la consulta y después pasarlo por la máquina que toca. Las urgencias llegan en ambulancia y pasan delante.
 - **Treinta y cinco salas** del tamaño que quieras: se estiran por las esquinas y la puerta se pone donde convenga. En dos sitios hay planta de arriba, con un ascensor que a veces se para.
@@ -25,7 +28,10 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 - **Decorar a tu gusto:** pared, zócalo, suelo y cuadros de cada sala y de los pasillos, desde el segundo pueblo. Se ve antes de pagar, y un dormitorio cuidado sube el ánimo.
 - **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
 - **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
-- **Para volver:** treinta vecinos con historia, veinticinco logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
+- **Encargos de los vecinos:** treinta historias cortas, una por cada uno, con algo que buscar, preguntar o montar y un final que eliges tú. Quedan en el álbum.
+- **Para volver:** treinta vecinos con historia, veintiocho logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
+
+![Los primeros minutos y un encargo](capturas/arranque.jpg)
 
 ![Una partida avanzada](capturas/partida.jpg)
 
@@ -44,7 +50,7 @@ Lo que tiene un círculo amarillo pide un toque: goteras, dentaduras sueltas, pa
 
 Reme, la recepcionista, dice en cada momento qué hace falta. Al tocar su bocadillo te lleva al sitio.
 
-La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
+La partida se guarda sola en el navegador. No se envía nada a ningún sitio. En iPhone, el icono instalado lleva su propia partida, aparte de la de Safari.
 
 ![La misma casa cuando anochece](capturas/noche.jpg)
 
@@ -60,11 +66,12 @@ La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
 
 ## Cómo está hecho
 
-JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, retratos y música se generan con código. Lo único externo son dos tipos de letra de Google Fonts.
+JavaScript sin bibliotecas y sin compilar. Personajes, salas, retratos y música se generan con código; las únicas imágenes son los iconos de la aplicación. Lo único externo son dos tipos de letra de Google Fonts.
 
 | Archivo | Qué hace |
 |---|---|
 | `js/datos.js`, `js/cosas.js` | Salas, achaques, pueblos, personajes, excursiones, logros y textos. Lo primero que tocar para añadir contenido |
+| `js/cuentos.js` | Las treinta historias de los vecinos y sus finales |
 | `js/muebles.js` | Amuebla cada sala según su tamaño y la puerta |
 | `js/motor.js`, `js/vida.js` | Las reglas. No tocan la pantalla y se pueden ejecutar en Node |
 | `js/pincel.js` | Formas con volumen, materiales, sombras y contornos |
@@ -76,6 +83,7 @@ JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, ret
 | `js/foto.js` | La foto de la residencia |
 | `js/juegos.js` | Los minijuegos de fiestas y torneos |
 | `js/juego.js` | Pantallas y controles |
+| `sw.js`, `manifest.webmanifest`, `iconos/` | Instalación en el móvil y copia para jugar sin conexión |
 
 ## Pruebas
 

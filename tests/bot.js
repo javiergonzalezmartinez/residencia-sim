@@ -17,7 +17,7 @@ function jugar(nivel, sem = 3, topeMeses = 40, ver = 0, op = {}) {
       else if (c[1] === 'gestion' && c[2] === 'cocina') { M.tirar(S); if (!M.raciones(S)) M.pedir(S); }
       else if (c[1] === 'gestion' && c[2] === 'dia') { if (S.cd.ruta !== 'cortijos') S.cd.ruta = S.cd.ruta === 'barrio' ? 'pueblo' : 'cortijos'; else if (S.caja > 6000) M.comprarFurgo(S); }
       else if (c[1] === 'gestion' && c[2] === 'viajes') { const K = Object.keys(D.DESTINOS); M.planear(S, { d: K[S.mes % K.length], gorras: 1, bocas: 1 }); }
-      else if (c[1] === 'gestion') M.credito(S, 5000);
+      else if (c[3] === 'tarifa') S.precio = 1.2; else if (c[1] === 'gestion') M.credito(S, 5000);
       else if (c[2] === 'objs' || c[1] === 'objetivos') { // adornos y peticiones
         const p = S.peti && !S.peti.hecha && D.PETICIONES[S.peti.k], e = M.entrada(S), camp = S.M.campo(e.x | 0, e.y | 0), abre = M.abiertas(S.nivel, 'objs');
         const t = c[3] || (p && p.f === 'clima' ? 'clima' : 'maceta'), hay = S.objs.filter(o => o.t === t).length, tope = t === 'clima' ? 8 : p && p.f === 'plantas' ? 6 : 2; if (p && p.f === 'furgos' && S.caja > 9000) M.comprarFurgo(S);

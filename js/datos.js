@@ -174,7 +174,7 @@ const Datos = (() => {
   const NIVELES = [
     {
       n: 'Villacal de la Siesta', W: 26, H: 25, ed: [[5, 4, 16, 13]], pu: 12, caja: 16000, fama: 45, oro: 8, plata: 13, vip: 'flora', ini: 'basico', tutorial: 1,
-      salas: ['dorm', 'comedor', 'cocina', 'salon', 'consulta', 'siesta', 'patio'], objs: ['maceta', 'banco', 'naranjo', 'farola'], ach: ['siesta'], sucesos: ['cole'],
+      salas: ['dorm', 'comedor', 'cocina', 'salon', 'consulta', 'siesta', 'patio'], objs: ['maceta', 'banco', 'naranjo', 'farola'], ach: ['siesta'], sucesos: ['cole', 'bostezo'],
       meta: { res: 10, curas: 12, sat: 50 }, carta: 'Un pueblo tranquilo. Tanto, que la gente se duerme andando. Monta tu primera residencia: Reme te lleva de la mano.'
     },
     {
