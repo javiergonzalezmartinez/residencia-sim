@@ -1,10 +1,10 @@
 /* Para jugar sin conexión. Con red, manda siempre lo último que haya en la web y se guarda una copia;
    sin red, se usa la copia. No hay que cambiar nada aquí al tocar el juego, salvo la lista si se añade un archivo. */
-const COPIA = 'achaque-mate-1', LETRAS = 'achaque-mate-letras';
+const COPIA = 'achaque-mate-2', LETRAS = 'achaque-mate-letras';
 const ARCHIVOS = [
   './', 'css/estilos.css', 'manifest.webmanifest', 'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png',
-  'js/datos.js', 'js/cosas.js', 'js/muebles.js', 'js/motor.js', 'js/vida.js', 'js/cuentos.js', 'js/pincel.js', 'js/detalles.js', 'js/dibujo.js',
-  'js/terreno.js', 'js/retratos.js', 'js/pueblos.js', 'js/musica.js', 'js/juegos.js', 'js/escena.js', 'js/foto.js', 'js/juego.js'
+  'js/datos.js', 'js/cosas.js', 'js/gente.js', 'js/cruces.js', 'js/muebles.js', 'js/motor.js', 'js/vida.js', 'js/cuentos.js', 'js/adios.js', 'js/pincel.js', 'js/detalles.js', 'js/dibujo.js',
+  'js/terreno.js', 'js/retratos.js', 'js/pueblos.js', 'js/musica.js', 'js/juegos.js', 'js/escena.js', 'js/foto.js', 'js/llevar.js', 'js/juego.js'
 ];
 
 const TIPOS = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500..800&family=Nunito+Sans:wght@400..800&display=swap';

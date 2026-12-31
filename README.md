@@ -28,10 +28,15 @@ También puedes descargar el repositorio y abrir `index.html`.
 - **Decorar a tu gusto:** pared, zócalo, suelo y cuadros de cada sala y de los pasillos, desde el segundo pueblo. Se ve antes de pagar, y un dormitorio cuidado sube el ánimo.
 - **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
 - **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
-- **Encargos de los vecinos:** treinta historias cortas, una por cada uno, con algo que buscar, preguntar o montar y un final que eliges tú. Quedan en el álbum.
-- **Para volver:** treinta vecinos con historia, veintiocho logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
+- **Encargos de los vecinos:** cuarenta y ocho historias cortas, una por cada uno, con algo que buscar, preguntar o montar y un final que eliges tú.
+- **Historias de dos:** dieciocho asuntos pendientes entre dos vecinos. Lo que decidas vuelve uno o dos meses después.
+- **Setenta personas en plantilla**, cada una con su nombre y su vida. Cuando cogen confianza, cuentan algo más. En una misma casa nadie se repite.
+- **Despedidas:** muy de vez en cuando, alguien muy mayor se va mientras duerme. La casa planta un árbol con su nombre o guarda algo suyo. No resta puntos ni dinero, y se puede quitar en el menú de pausa.
+- **Para volver:** una vitrina con vecinos, plantilla e historias, treinta y un logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
 
 ![Los primeros minutos y un encargo](capturas/arranque.jpg)
+
+![Una historia de dos, una despedida y el árbol con su nombre](capturas/vecinos.jpg)
 
 ![Una partida avanzada](capturas/partida.jpg)
 
@@ -50,7 +55,7 @@ Lo que tiene un círculo amarillo pide un toque: goteras, dentaduras sueltas, pa
 
 Reme, la recepcionista, dice en cada momento qué hace falta. Al tocar su bocadillo te lleva al sitio.
 
-La partida se guarda sola en el navegador. No se envía nada a ningún sitio. En iPhone, el icono instalado lleva su propia partida, aparte de la de Safari.
+La partida se guarda sola en el navegador. No se envía nada a ningún sitio. Para seguir en otro sitio, «Llevar o traer partida» la convierte en un código que se copia y se pega. En iPhone hace falta, porque el icono instalado guarda sus cosas aparte de Safari.
 
 ![La misma casa cuando anochece](capturas/noche.jpg)
 
@@ -71,7 +76,9 @@ JavaScript sin bibliotecas y sin compilar. Personajes, salas, retratos y música
 | Archivo | Qué hace |
 |---|---|
 | `js/datos.js`, `js/cosas.js` | Salas, achaques, pueblos, personajes, excursiones, logros y textos. Lo primero que tocar para añadir contenido |
-| `js/cuentos.js` | Las treinta historias de los vecinos y sus finales |
+| `js/gente.js` | La plantilla, los vecinos nuevos, reseñas, megafonía y despedidas. Solo textos |
+| `js/cuentos.js`, `js/cruces.js` | Las historias de un vecino y las de dos, con sus finales |
+| `js/adios.js` | Cuándo hay una despedida y qué deja |
 | `js/muebles.js` | Amuebla cada sala según su tamaño y la puerta |
 | `js/motor.js`, `js/vida.js` | Las reglas. No tocan la pantalla y se pueden ejecutar en Node |
 | `js/pincel.js` | Formas con volumen, materiales, sombras y contornos |
@@ -81,6 +88,7 @@ JavaScript sin bibliotecas y sin compilar. Personajes, salas, retratos y música
 | `js/retratos.js`, `js/pueblos.js` | Retratos de los personajes y mapa |
 | `js/musica.js` | Guitarra, palmas, sonidos y voces |
 | `js/foto.js` | La foto de la residencia |
+| `js/llevar.js` | El código para llevarse la partida |
 | `js/juegos.js` | Los minijuegos de fiestas y torneos |
 | `js/juego.js` | Pantallas y controles |
 | `sw.js`, `manifest.webmanifest`, `iconos/` | Instalación en el móvil y copia para jugar sin conexión |
