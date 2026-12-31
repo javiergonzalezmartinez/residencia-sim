@@ -171,7 +171,7 @@ input[type=range] { width:100%; height:44px; margin:0; accent-color:var(--azul);
 .vitrina { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-top:8px; } .vitrina figure { margin:0; text-align:center; } .vitrina canvas { width:100%; height:92px; object-fit:contain; background:#f3ead0; border-radius:12px; display:block; } .vitrina figcaption { font-size:14px; line-height:1.2; font-weight:700; margin-top:4px; }
 .modos button:disabled { opacity:.5; }
 .logo { width:min(100%, 330px); height:auto; margin:-4px auto 0; display:block; } .fuera { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.pie { display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:2px 6px; margin-top:8px; } .pie button { min-height:44px; padding:0 8px; text-align:left; font-size:15px; color:var(--verde); text-decoration:underline; text-underline-offset:4px; }
+.pie { display:grid; grid-template-columns:1fr 1fr; gap:2px 6px; margin-top:8px; } .pie button { min-height:44px; padding:0 8px; text-align:left; font-size:15px; color:var(--verde); text-decoration:underline; text-underline-offset:4px; }
 .centro { text-align:center; } .estrellas { width:190px; height:60px; margin:0 auto 4px; } .estrellas .cae { transform-box:fill-box; transform-origin:center; animation:cae .4s ease-out both; } @keyframes cae { from { transform:scale(2.6) rotate(-40deg); opacity:0; } }
 .premios { margin:6px 0 0; padding:0; list-style:none; } .premios li { display:flex; gap:12px; align-items:center; padding:7px 0; border-bottom:1px solid var(--raya); } .premios svg { width:52px; height:37px; flex:none; } .premios b { display:block; line-height:1.2; } .premios span { font-size:14px; color:var(--suave); }
 

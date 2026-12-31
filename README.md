@@ -1,6 +1,6 @@
 # Achaque mate
 
-Juego de gestión y humor para el navegador. Montas residencias de mayores en ocho pueblos y curas achaques que no salen en ningún manual: el cardado que crece con cada cumplido, la rodilla que anuncia lluvia o la croquetitis.
+Juego de gestión y humor para el navegador. Montas residencias de mayores en doce pueblos y curas achaques que no salen en ningún manual: el cardado que crece con cada cumplido, la dentadura que se escapa por el pasillo o la croquetitis.
 
 ![Portada del juego](capturas/portada.jpg)
 
@@ -10,12 +10,15 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 
 ## Qué hay dentro
 
-- **Ocho pueblos** en un mapa, cada uno con su paisaje, sus objetivos, hasta tres estrellas y algo nuevo que aprender. Al terminar dos se abre un solar propio, sin objetivos.
-- **Diez achaques** que se ven en el personaje. Primero hay que averiguar qué tiene en la consulta y después pasarlo por la máquina que toca.
-- **Veintidós salas** del tamaño que quieras: se estiran por las esquinas y la puerta se pone donde convenga.
-- **Plantilla con carácter:** cinco oficios y ocho manías. Se puede coger a alguien y soltarlo donde haga falta.
-- **Sucesos:** autobuses averiados, bostezos contagiosos, palomas, inspecciones, viento de levante y un competidor que intenta llevarse a tu gente.
-- **Siete inventos**, personajes propios con su petición y música que se compone sola.
+- **Doce pueblos:** ocho en tierra firme y cuatro en una isla a la que se llega en barco. Cada uno con su paisaje, sus objetivos, hasta tres estrellas y algo nuevo que aprender. Al terminar dos se abre un solar propio, sin objetivos.
+- **Dieciséis achaques** que se ven en el personaje. Primero hay que averiguar qué tiene en la consulta y después pasarlo por la máquina que toca. Las urgencias llegan en ambulancia y pasan delante.
+- **Treinta y cinco salas** del tamaño que quieras: se estiran por las esquinas y la puerta se pone donde convenga. En dos sitios hay planta de arriba, con un ascensor que a veces se para.
+- **Familias, cocina y centro de día:** visitas de domingo con reseña, menús y fechas de caducidad, y una furgoneta que trae cada mañana a la misma gente.
+- **Excursiones** a cuatro destinos. Eliges qué se lleva, resuelves lo que pase por el camino y vuelven con recuerdos para decorar.
+- **Fiestas y torneos** que se juegan: función del colegio, baile de la feria, doce uvas, bingo, petanca, dominó y duelo de croquetas. También hay cumpleaños, carnaval, hoguera de San Juan y bodas.
+- **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
+- **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
+- **Para volver:** treinta vecinos con historia, veinticuatro logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
 
 ![Una partida avanzada](capturas/partida.jpg)
 
@@ -30,9 +33,13 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 | Girar y construir | Botones | `R` e Intro |
 | Parar y cambiar el ritmo | Botones | Espacio y `1` a `4` |
 
+Lo que tiene un círculo amarillo pide un toque: goteras, dentaduras sueltas, palomas o quien va de noche a la nevera. Si queda fuera de la pantalla, una flecha indica por dónde.
+
 Reme, la recepcionista, dice en cada momento qué hace falta. Al tocar su bocadillo te lleva al sitio.
 
 La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
+
+![La planta de arriba, con cine y biblioteca](capturas/planta.jpg)
 
 ![El juego en el móvil](capturas/movil.jpg)
 
@@ -42,12 +49,13 @@ JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, ret
 
 | Archivo | Qué hace |
 |---|---|
-| `js/datos.js` | Salas, achaques, pueblos, personajes y textos. Lo primero que tocar para añadir contenido |
+| `js/datos.js`, `js/cosas.js` | Salas, achaques, pueblos, personajes, excursiones, logros y textos. Lo primero que tocar para añadir contenido |
 | `js/muebles.js` | Amuebla cada sala según su tamaño y la puerta |
-| `js/motor.js` | Las reglas. No toca la pantalla y se puede ejecutar en Node |
+| `js/motor.js`, `js/vida.js` | Las reglas. No tocan la pantalla y se pueden ejecutar en Node |
 | `js/dibujo.js`, `js/escena.js` | Dibujo isométrico, cámara, luces y efectos |
 | `js/retratos.js`, `js/pueblos.js` | Retratos de los personajes y mapa |
 | `js/musica.js` | Guitarra, palmas y sonidos |
+| `js/juegos.js` | Los minijuegos de fiestas y torneos |
 | `js/juego.js` | Pantallas y controles |
 
 ## Pruebas
@@ -56,7 +64,7 @@ JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, ret
 node --test tests/motor.test.js
 ```
 
-Entre otras cosas, un jugador automático que sigue los consejos de Reme termina los ocho pueblos. Para verlo jugar mes a mes: `node tests/bot.js 0` (del 0 al 7).
+Entre otras cosas, un jugador automático que sigue los consejos de Reme termina los doce pueblos. Para verlo jugar mes a mes: `node tests/bot.js 0` (del 0 al 11).
 
 ## Créditos
 
