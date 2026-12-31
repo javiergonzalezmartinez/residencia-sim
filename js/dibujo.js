@@ -1,7 +1,7 @@
 /* Dibujo isométrico. Todo se pinta con código: ni una imagen, ni una biblioteca. */
 const Dibujo = (() => {
   'use strict';
-  const { SALAS, OBJETOS, PAREDES, ZOCALOS, SUELOS } = Datos, { girar, canon, puertaDe, mueblesDe } = Motor;
+  const { SALAS, OBJETOS, PAREDES, ZOCALOS, SUELOS, AFICION } = Datos, { girar, canon, puertaDe, mueblesDe } = Motor;
   const { TW, TH, iso, inv, tono, mezcla, poli, rombo, elipse, placa, linea, baja, cruza, caja, hojas, huella, ordena, sprite, pega, borde, camino } = Pincel, ALTO = 27, BAJO = 7;
   const FILO = borde('#2c1a3a66', .55); // contorno fino de los muebles
 
@@ -131,10 +131,28 @@ const Dibujo = (() => {
     g.fillStyle = '#26164a26'; g.beginPath(); for (const p of piezas(o)) if (!p.plano) for (const q of p.b) if (q[2] < 1 && q[3] * q[4] > .01) { const e = .05; [[-e, -e], [q[3] + e, -e], [q[3] + e, q[4] + e], [-e, q[4] + e]].forEach(([a, b], i) => { const s = iso(o.x + q[0] + a, o.y + q[1] + b); i ? g.lineTo(...s) : g.moveTo(...s); }); g.closePath(); } g.fill('nonzero'); g.restore();
   }
 
+  // Lo de cada cual en su dormitorio, las pantallas encendidas y el rótulo de la casa
+  const T = Detalles;
+  function propios(S, L, met) {
+    const pto = Motor.punto; for (const p of S.res) {
+      const o = p.hab && S.salas.find(q => q.id === p.hab); if (!o || o.t !== 'dorm') continue; const s = mueblesDe(o).st[p.cama]; if (!s) continue; const u = s[0], esq = [[u - .4, .8], [u + .4, .8], [u - .4, 1.55]].map(c => { const q = pto(o, c); return iso(q.x, q.y, 13.6); });
+      const a = esq[0], col = ROPA[(p.look.ropa || 0) % ROPA.length], c = pto(o, [u, .84]); L.push({ k: c.x + c.y + .06, s: T.colcha(p.id % 6, col, o.l, [esq[1][0] - a[0], esq[1][1] - a[1]], [esq[2][0] - a[0], esq[2][1] - a[1]]), x: a[0], y: a[1] });
+      const z = pto(o, [u - .56, 1.22]); met(z.x + z.y, T.zapatillas(col), z.x, z.y);
+      const af = p.vec == null ? null : AFICION[p.vec][0]; if (!af) continue; const pu = o.p, sit = o.h >= 3 ? [[u, 1.9], [u - .5, 1.9], [u + .5, 1.9]].find(([a]) => a > .32 && a < o.w - .32 && (o.h > 3 || a + .34 < pu || a - .34 > pu + 1)) : null; if (!sit) { const d = pto(o, [u + .16, 1.32]), [x, y] = iso(d.x, d.y, 13.600); L.push({ k: c.x + c.y + .62, s: T.recuerdo(af, 2), x, y, af, id: p.id, ej: 2 }); continue; } // en los cuartos pequeños, sobre la cama
+      const d = pto(o, sit), [x, y] = iso(d.x, d.y); L.push({ k: d.x + d.y + .1, s: T.recuerdo(af, o.l & 1), x, y, af, id: p.id, ej: o.l & 1 });
+    }
+    for (const o of S.salas) mueblesDe(o).tv.forEach(([pr, u0, u1, vd, z0, z1, vt], i) => {
+      const F = pto(o, [0, 0]), G = pto(o, [0, 1]), atras = G.x - F.x < -.5 || G.y - F.y < -.5, v = atras ? vt : vd, A = pto(o, [u0, v]), B = pto(o, [u1, v]); let p = iso(A.x, A.y, z1), q = iso(B.x, B.y, z1); if (p[0] > q[0]) [p, q] = [q, p]; const al = z1 - z0;
+      L.push({ k: (A.x + A.y + B.x + B.y) / 2 + .1, tv: pr, atras, o, i, p, q, al, x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), s: { x0: 0, y0: 0, w: Math.abs(q[0] - p[0]), h: al + Math.abs(q[1] - p[1]) } });
+    });
+  }
+  const rotuloCasa = n => sprite('casa' + n, -76, -70, 76, 10, g => { g.font = "800 13px 'Baloo 2', 'Trebuchet MS', sans-serif"; const w = Math.min(140, Math.max(70, g.measureText(n).width + 26)); elipse(g, 0, 1, w / 2, 4, '#26164a2a'); [-w / 2 + 7, w / 2 - 11].forEach(x => placa(g, x, -34, 4, 36, 1, '#8a5a30')); placa(g, -w / 2, -58, w, 30, 4, '#8a5a30'); placa(g, -w / 2 + 2, -56, w - 4, 26, 3, AZ); placa(g, -w / 2 + 5, -53, w - 10, 20, 2, '#fffaf0'); for (const x of [-w / 2 + 5, w / 2 - 10]) for (let i = 0; i < 4; i++) poli(g, [[x + 2.500, -53 + i * 5], [x + 5, -50.500 + i * 5], [x + 2.500, -48 + i * 5], [x, -50.500 + i * 5]], i % 2 ? '#f0b429' : AZ); g.textAlign = 'center'; g.fillStyle = '#1f51a5'; g.fillText(n, 0, -38.500, w - 24); }, 3, borde('#35203f', .6));
+
   // Cosas fijas ordenadas por profundidad
   function fijos(S) {
     const M = S.M, { W, H } = M, L = [], met = (k, s, x, y, v) => { const [a, b] = iso(x, y); L.push({ k, s, x: a, y: b, v }); }, AIRE = { naranjo: 1, buganvilla: .7, maceta: .5 };
     const den = (x, y) => x >= 0 && y >= 0 && x < W && y < H && M.den[M.N(x, y)], tipo = (x, y) => { if (!den(x, y)) return 'fuera'; const i = M.sala[M.N(x, y)]; return i >= 0 ? S.salas[i].t : ''; }, gusto = (x, y) => { if (!den(x, y)) return null; const i = M.sala[M.N(x, y)], e = i >= 0 ? S.salas[i].est : S.pas; return e && (e.p || e.z || e.c) ? e : null; };
+    propios(S, L, met);
     const tapa = new Set(); for (const o of S.salas) for (const p of piezas(o)) for (const q of p.b) if (q[2] + q[5] > 13) { if (q[1] < .75) for (let i = Math.floor(q[0]); i < q[0] + q[3]; i++) tapa.add('n' + (o.x + i) + '_' + o.y); if (q[0] < .75) for (let i = Math.floor(q[1]); i < q[1] + q[4]; i++) tapa.add('o' + o.x + '_' + (o.y + i)); }
     const cuelga = (l, x, y, t, e) => { const r = alea(x * 1.7 + (l === 'n' ? 3 : 8), y * 2.3), c = e && e.c; if (tapa.has(l + x + '_' + y) || c === 'nada' || r > (c ? .72 : t ? .52 : .34)) return ''; if (c && c !== 'mezcla') return c; const L = COLGAR[t] || COLGAR['']; return L[Math.floor(alea(y + 5, x * 3 + (l === 'n' ? 1 : 2)) * L.length)]; };
     L.ventanas = [];
@@ -150,6 +168,7 @@ const Dibujo = (() => {
     }
     for (const o of S.objs) if (o.t === 'mostrador') { met(o.x + o.y + 1, objeto('mostrador'), o.x, o.y); const [a, b] = iso(o.x + .25, o.y + .05); L.push({ k: o.x + o.y + .3, s: persona({ k: 'i', quien: 'reme', dir: 1, look: {} }, false, 0), x: a, y: b }); } else met(o.x + o.y + (o.t === 'ascensor' ? .35 : o.t === 'alfombra' ? -1 : 1), objeto(OBJETOS[o.t].planta && o.t === 'maceta' && o.agua < 15 ? 'seca' : o.t), o.x, o.y, den(o.x, o.y) ? 0 : AIRE[o.t]);
     (S.def.alas || []).forEach((a, i) => { if (S.alas[i]) return; const [x, y, w, h] = a.r; if (a.asc) met(x + y + (w + h) / 2 - .1, sprite('arriba', -60, -100, 60, -70, g => { g.textAlign = 'center'; placa(g, -56, -96, 112, 22, 6, '#1f51a5'); g.fillStyle = '#fff'; g.font = "800 13px 'Baloo 2', sans-serif"; g.fillText('PLANTA DE ARRIBA', 0, -80); }, 3), x + w / 2, y + h / 2); met(x + y + (w + h) / 2, cartel(a.p), x + w / 2, y + h / 2); });
+    { const by = S.def.ed[0][1] + S.def.ed[0][3], x = S.def.pu - 1.4, y = Math.min(H - 4.1, by + 2.6); if (x > 0) met(x + y + 1, rotuloCasa(Motor.nombre(S)), x + .5, y + .5); }
     const q = Motor.parada(S); met(q.x + H - 2.5, sprite('parada', -14, -56, 14, 6, g => { placa(g, -1.500, -40, 3, 40, 1, '#1b4a3c'); placa(g, -11, -54, 22, 18, 4, AZ); placa(g, -7.500, -50, 15, 8, 2, '#fff'); elipse(g, -4, -41, 1.800, 1.800, '#fff'); elipse(g, 4, -41, 1.800, 1.800, '#fff'); }), q.x + 1.6, H - 2.7);
     return L.sort((a, b) => a.k - b.k);
   }

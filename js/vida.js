@@ -161,10 +161,11 @@
   // ---------- Lluvia: vacía el patio, riega el jardín y Reme lo cuenta ----------
   const CHAPA = ['Llueve. Los de la excursión de ayer dicen que ya lo sabían por la rodilla.', 'Está cayendo una buena. Se ruega entrar las sillas, los geranios y a don Anselmo.', 'Lluvia. El huerto aplaude.', 'Hay charcos en la puerta. No son para saltar. Bueno, uno sí.', 'Quien haya tendido, que corra.'], NIEVA = ['Nieva. El muñeco del jardín ya tiene más visitas que algunos.', 'Copos. Reme reparte mantas y opiniones.'];
   function tiempo(S) {
-    const c = M.clima(S); if (c.lluvia < .12) return; if (S.llovio !== S.mes) { S.llovio = S.mes; const L = c.nieve ? NIEVA : CHAPA; S.mega = L[Math.abs(S.mes * 7 + S.sem) % L.length]; }
+    const c = M.clima(S); if (c.lluvia < .12) return; if (S.llovio !== S.mes) { S.llovio = S.mes; const L = c.nieve ? NIEVA : CHAPA; S.mega = L[(S.mes * 7 + S.cielo) % L.length]; }
     for (const o of S.salas) if (o.t === 'patio' || o.t === 'huerto') for (const id of o.occ) { const p = id && quien(S, id); if (p && p.acc === 'ocio' && p.t > .3) p.t = .3; } for (const o of S.objs) if (o.agua != null && !S.M.den[S.M.N(o.x, o.y)]) o.agua = 100;
   }
   G.animo.push((S, p) => { const o = p.hab && S.salas.find(q => q.id === p.hab); return (o && o.est ? 2 : 0) + Math.min(3, S.salas.filter(q => q.est && q.t !== 'dorm').length); });
+  G.animo.push((S, p) => { const l = M.duermeGato(S); return l && (l.o === p.hab || l.o === p.sit) ? 3 : 0; }); // compañía
 
   // ---------- A cada paso ----------
   G.paso.push((S, dt) => {

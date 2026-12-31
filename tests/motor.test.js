@@ -88,6 +88,16 @@ test('el reto de la semana es el mismo toda la semana y cambia las reglas', () =
   const S = M.nueva(3, 5, { mods: ['pobre', 'banco'], semana: 'x' }), N = M.nueva(3, 5); assert.ok(S.caja < N.caja); assert.match(M.credito(S, 5000), /banco/); const X = M.cargar(M.guardar(S)); assert.match(M.credito(X, 5000), /banco/); assert.equal(X.def.n, N.def.n);
 });
 
+test('la lluvia empieza y acaba una vez al mes, aunque la partida avance', () => {
+  const S = M.nueva('libre', 11); S.caja = 1e6; let cambios = 0, antes = false, mes = 0, max = 0, llovio = 0; for (let i = 0; i < M.DIA * 14 * 10; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.final = ''; if (S.mes !== mes) { mes = S.mes; cambios = 0; } const a = M.clima(S).lluvia > .05; if (a !== antes) { antes = a; cambios++; max = Math.max(max, cambios); llovio += a; } }
+  assert.ok(max <= 2, 'cambia ' + max + ' veces en un mes'); assert.ok(llovio > 1, 'no llueve');
+});
+
+test('el gato duerme donde hay sitio y se va si alguien lo quiere', () => {
+  const S = jugar(4, 3, 4); S.final = ''; S.sigue = 1; let veces = 0, sent = 0; for (let i = 0; i < 9000; i++) { M.paso(S, .1); if (S.suceso) M.decidir(S, 0); S.reto = null; S.final = ''; const l = M.duermeGato(S); if (l) { veces++; const o = M.lugar(S, l.o); assert.ok(o); if (!l.c) sent = Math.max(sent, (o.t === 'pers' ? o.pocc : o.occ)[l.i] ? 1 : 0); } }
+  assert.ok(veces > 200, 'el gato no duerme'); assert.equal(sent, 0);
+});
+
 test('el tiempo es estable, llueve en su época y la lluvia vacía el patio', () => {
   const S = M.nueva('libre', 7); let mojados = 0, verano = 0; for (let m = 0; m < 240; m++) { S.mes = m; let l = 0; for (let f = 0; f < 1; f += .02) { S.t = M.DIA * f; const c = M.clima(S); assert.deepEqual(c, M.clima(S)); for (const k of ['lluvia', 'mojado', 'viento', 'arco']) assert.ok(c[k] >= 0 && c[k] <= 1, k); l = Math.max(l, c.lluvia); } if (l > .2) { mojados++; if ([5, 6, 7].includes(M.mesDe(S))) verano++; } } assert.ok(mojados > 40 && mojados < 100, 'llueve ' + mojados); assert.ok(verano < 12, 'verano ' + verano);
 });

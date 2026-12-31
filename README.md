@@ -19,6 +19,9 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 - **Luz y estaciones:** amanece, atardece y se encienden las farolas. El sol entra por las ventanas y el jardín cambia con el mes.
 - **Tiempo:** llueve, se forman charcos, hay tormentas, nieva en la sierra y el viento mueve los árboles. Con lluvia nadie sale al patio y el huerto se riega solo.
 - **Cada cual a lo suyo:** barren, cocinan, hacen punto, juegan al dominó, se ríen o bailan en las fiestas.
+- **Interiores vividos:** cada vecino guarda en su cuarto un recuerdo de su historia y su propia colcha. La tele echa siete programas, la cocina humea y el gato duerme donde encuentra sitio.
+- **Voces sin palabras:** cada personaje murmura, se ríe y se queja con un tono propio. Se pueden quitar.
+- **Foto para enseñar:** le pones nombre a la residencia y sale una imagen con sus estrellas, lista para mandar.
 - **Decorar a tu gusto:** pared, zócalo, suelo y cuadros de cada sala y de los pasillos, desde el segundo pueblo. Se ve antes de pagar, y un dormitorio cuidado sube el ánimo.
 - **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
 - **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
@@ -45,11 +48,15 @@ La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
 
 ![La misma casa cuando anochece](capturas/noche.jpg)
 
+![Un rincón de la casa de cerca](capturas/interior.jpg)
+
 ![Una tarde de lluvia](capturas/lluvia.jpg)
 
 ![La planta de arriba, con cine y biblioteca](capturas/planta.jpg)
 
 ![El juego en el móvil](capturas/movil.jpg)
+
+<img src="capturas/foto.jpg" width="420" alt="La foto que se comparte">
 
 ## Cómo está hecho
 
@@ -62,9 +69,11 @@ JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, ret
 | `js/motor.js`, `js/vida.js` | Las reglas. No tocan la pantalla y se pueden ejecutar en Node |
 | `js/pincel.js` | Formas con volumen, materiales, sombras y contornos |
 | `js/dibujo.js`, `js/terreno.js` | Personas, salas y objetos; jardín, calle y campo, por trozos y a la resolución de la pantalla |
+| `js/detalles.js` | Recuerdos, colchas, lo que echan en las pantallas y el gato dormido |
 | `js/escena.js` | Cámara, luz de cada hora, clima y efectos |
 | `js/retratos.js`, `js/pueblos.js` | Retratos de los personajes y mapa |
-| `js/musica.js` | Guitarra, palmas y sonidos |
+| `js/musica.js` | Guitarra, palmas, sonidos y voces |
+| `js/foto.js` | La foto de la residencia |
 | `js/juegos.js` | Los minijuegos de fiestas y torneos |
 | `js/juego.js` | Pantallas y controles |
 

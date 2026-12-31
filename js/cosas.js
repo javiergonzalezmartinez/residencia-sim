@@ -50,6 +50,18 @@
     ['Portera de finca con secretos', 'Lo sabe todo del tercero izquierda. Y no va a decir más. Bueno, sí.', 1], ['Bailó con un ministro', 'El ministro pisaba. Está documentado.', 1], ['Primer semáforo de la comarca', 'Lo instaló y se quedó mirándolo hasta que cambió. Tres veces.'], ['Maestro churrero', 'Hacía la rueda sin mirar. También la cobraba sin mirar.', 0], ['Se presentó a alcalde', 'Sacó un voto. Sospecha de su mujer, que lo niega.', 0]
   ];
 
+  // Lo que cada vecino guarda en su cuarto: [objeto de detalles.js, cómo se cuenta]. Mismo orden que VECINOS
+  const AFICION = [
+    ['reloj', 'un despertador que ya no se fía de nadie'], ['sombrero', 'el sombrero de las escenas de espaldas'], ['balon', 'el balón del penalti'], ['cartas', 'una saca con postales sin entregar'], ['trofeo', 'la copa del mundial de tute'],
+    ['guitarra', 'la guitarra del bolero'], ['patito', 'un patito de goma, por fin solo suyo'], ['proyector', 'un proyector del Cine Ideal'], ['tomate', 'un descendiente del tomate de cinco kilos'], ['faro', 'un faro en pequeño, encendido por si pasa un barco'],
+    ['flotador', 'el flotador del alcalde'], ['costura', 'la máquina que cosió el traje del hombre bala'], ['globo', 'un globo terráqueo con Australia marcada'], ['campana', 'una campana afinada en fa'], ['corona', 'la corona, con más pegamento que oro'],
+    ['volante', 'el volante del taxi'], ['tapones', 'un bote de tapones. Falta el 14.001'], ['chistera', 'la chistera. El pollo ha aparecido'], ['tren', 'un tren de juguete que sale a su hora'], ['maletas', 'tres maletas de una actriz que no volvió a por ellas'],
+    ['maquina', 'la máquina de escribir de las esquelas alegres'], ['bici', 'la bicicleta de los cuatro kilómetros'], ['bota', 'a Ramón, la bota, con una flor dentro'], ['telefono', 'un teléfono que aún descuelga por si acaso'], ['oveja', 'la última oveja. Las demás están contadas'],
+    ['llavero', 'las llaves de todo el bloque, incluido el tercero izquierda'], ['gramola', 'el gramófono del baile con el ministro'], ['semaforo', 'un semáforo. Y lo respeta'], ['churros', 'una rueda de churros recién hecha'], ['urna', 'la urna con su voto']
+  ];
+  // Nombres con los que nace la residencia; luego se cambia desde la foto
+  const CASAS = ['Los Naranjos', 'Villa Croqueta', 'El Patio de Reme', 'La Buena Siesta', 'Las Buganvillas', 'Casa Abanico', 'Los Geranios', 'La Mesa Camilla', 'Villa Bostezo', 'El Rincón del Tute', 'Las Zapatillas', 'Sol y Sombra'];
+
   // ---------- Decoración de salas ----------
   const PAREDES = { cal: ['Cal', '#fdfbf4'], crema: ['Crema', '#fbedcf'], albero: ['Albero', '#f7d68c'], melon: ['Melocotón', '#fbcfae'], teja: ['Teja', '#e8a88a'], rosa: ['Rosa', '#f8cfe0'], buga: ['Buganvilla', '#e793bb'], lila: ['Lila', '#ddcdf3'], cielo: ['Cielo', '#c3e2f6'], mar: ['Mar', '#9cc9de'], menta: ['Menta', '#cdeedd'], persiana: ['Persiana', '#a5cfb4'] };
   const ZOCALOS = { azul: ['Azul', '#2f66bd'], verde: ['Verde', '#1b7a5e'], buga: ['Buganvilla', '#c2246c'], albero: ['Albero', '#d9931a'], turquesa: ['Turquesa', '#1f97a3'], granate: ['Granate', '#8a2f3f'], negro: ['Negro', '#33404a'], madera: ['Madera', '#a9713a'], nada: ['Sin zócalo', ''] };
@@ -94,6 +106,6 @@
     const d = new Date(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate())), dia = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - dia); const a = d.getUTCFullYear(), n = Math.ceil(((d - Date.UTC(a, 0, 1)) / 864e5 + 1) / 7); let x = (a * 53 + n) * 2654435761 >>> 0; const az = k => { x = Math.imul(x ^ x >>> 15, 2246822519) >>> 0; return (x >>> 11) % k; };
     const K = Object.keys(MODS), i = az(K.length); let j = az(K.length - 1); if (j >= i) j++; const mods = [K[i], K[j]], nivel = [1, 2, 3, 4, 5, 9][az(6)]; return { id: a + '-' + n, n, nivel: mods.includes('calor') ? Math.max(3, nivel) : nivel, mods, sem: x & 0xffffff }; // el calor pide climatizadores: desde el cuarto pueblo
   }
-  Object.assign(D, { PAREDES, ZOCALOS, SUELOS, CUADROS, DESTINOS, PERCANCES, FIESTAS, FIESTA_N, DISFRACES, FUNCION, BINGO, VECINOS, LOGROS, MODS, semana });
+  Object.assign(D, { AFICION, CASAS, PAREDES, ZOCALOS, SUELOS, CUADROS, DESTINOS, PERCANCES, FIESTAS, FIESTA_N, DISFRACES, FUNCION, BINGO, VECINOS, LOGROS, MODS, semana });
   if (typeof module !== 'undefined') module.exports = D;
 })();

@@ -232,7 +232,7 @@ const Datos = (() => {
       meta: { res: 18, platos: 300, duelos: 2, fama: 62 }, carta: 'Aquí se come muy en serio y hace calor hasta en enero. Don Próspero ha abierto un catering al lado. Dice que las croquetas son suyas.'
     },
     {
-      n: 'Merendero Alto', isla: 1, nieva: 1, W: 40, H: 31, ed: [[4, 4, 21, 18]], alas: [{ r: [25, 4, 11, 18], p: 7000 }], pu: 12, caja: 34000, fama: 42, oro: 14, plata: 21, vip: 'rotonda', gato: 1, tiempo: 1, usuarios: 1.6, llegan: .4,
+      n: 'Merendero Alto', isla: 1, nieva: 1, W: 40, H: 31, ed: [[4, 4, 21, 18]], alas: [{ r: [25, 4, 11, 18], p: 7000 }], pu: 12, caja: 37000, fama: 42, oro: 14, plata: 21, vip: 'rotonda', gato: 1, tiempo: 1, usuarios: 1.6, llegan: .4,
       f: ['furgo', 'viajes'], salas: ['tablao', 'podo'], objs: [], ach: ['siesta', 'rodilla', 'croqueta', 'cardado', 'frio', 'compas', 'juanete'], sucesos: ['urgencia', 'torneo', 'excursion', 'bostezo', 'inspeccion', 'aumento', 'cole', 'alcaldesa', 'ensaladilla'],
       nov: [['Todos quieren apuntarse', 'En este pueblo hay cola para el centro de día. Falta quien conduzca.'], ['Excursiones', 'En Gestión eliges destino y qué se lleva. De vuelta traen recuerdos.']],
       meta: { usuarios: 12, vecinos: 3, curas: 90, fama: 64 }, carta: 'Un pueblo en cuesta donde nadie quiere mudarse, pero todos quieren merendar. Pon furgonetas, buenos talleres y gánate su confianza.'

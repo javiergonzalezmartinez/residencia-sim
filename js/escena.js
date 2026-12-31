@@ -1,9 +1,9 @@
 /* La escena: cámara, orden de pintado, luces, efectos y plano de obra */
 const Escena = (() => {
   'use strict';
-  const D = Dibujo, T = Terreno, { SALAS, OBJETOS } = Datos, M = Motor;
+  const D = Dibujo, T = Terreno, X = Detalles, { SALAS, OBJETOS } = Datos, M = Motor;
   const cam = { x: 0, y: 0, z: 1 }, est = { vw: 0, vh: 0, dpr: 1, tope: 3 };
-  let cv, g, S = null, lista = [], mapaVisto = null, fx = [], temblor = 0, busT = 0, busFin = 1, ant = 0, cl = { lluvia: 0, mojado: 0, viento: 0, arco: 0 }, charcos = null;
+  let cv, g, S = null, lista = [], mapaVisto = null, fx = [], temblor = 0, busT = 0, busFin = 1, ant = 0, cl = { lluvia: 0, mojado: 0, viento: 0, arco: 0 }, charcos = null, firma = -1, foto = false, pendiente = 0;
 
   // ---------- Cámara ----------
   const inicia = c => { cv = c; g = c.getContext('2d'); medir(); };
@@ -24,21 +24,22 @@ const Escena = (() => {
 
   function pinta(t, ui) {
     const dt = Math.min(.05, (t - ant) / 1000 || 0); ant = t; const { vw, vh, dpr } = est;
-    if (S.M !== mapaVisto) { lista = D.fijos(S); mapaVisto = S.M; charcos = null; }
+    if (S.M !== mapaVisto) { mapaVisto = S.M; charcos = null; firma = -1; } let fi = S.nomb ? S.nomb.length : 0; for (const p of S.res) fi = (fi * 31 + p.id * 7 + (p.hab || 0) * 3 + (p.cama || 0) + (p.vec == null ? 0 : p.vec + 1)) | 0; if (fi !== firma) { firma = fi; lista = D.fijos(S); } // también cuando alguien estrena cuarto
     const tb = temblor > 0 ? (temblor -= dt, Math.sin(t / 18) * temblor * 9) : 0, z = cam.z * dpr;
     g.setTransform(z, 0, 0, z, vw / 2 * dpr - (cam.x + tb) * z, vh / 2 * dpr - (cam.y + tb * .6) * z);
-    const [x0, y0] = aMundo(0, 0), [x1, y1] = aMundo(vw, vh), fuera = (x, y) => x < x0 - 150 || x > x1 + 150 || y < y0 - 60 || y > y1 + 110, cerca = cam.z > .48, { sel, obra } = ui; T.pinta(S, g, x0 - 12, y0 - 12, x1 + 12, y1 + 12, cam.z, dpr); for (const [q, a, b, r] of T.arboles()) mece(T.arbolito(q, r), a, b, b, t, 1);
+    const [x0, y0] = aMundo(0, 0), [x1, y1] = aMundo(vw, vh), fuera = (x, y) => x < x0 - 150 || x > x1 + 150 || y < y0 - 60 || y > y1 + 110, cerca = cam.z > .48, { sel, obra } = ui; pendiente = T.pinta(S, g, x0 - 12, y0 - 12, x1 + 12, y1 + 12, cam.z, dpr); for (const [q, a, b, r] of T.arboles()) mece(T.arbolito(q, r), a, b, b, t, 1);
     const hor = M.hora(S); cl = M.clima(S); destellos(t, x0, y0, x1, y1); moja(t, x0, y0, x1, y1); solPorVentanas(hor, x0, y0, x1, y1);
     for (const s of S.mugre) { const [x, y] = D.iso(s.x, s.y); if (!fuera(x, y)) D.pega(g, D.mancha(s.v), x, y); }
     if (sel && sel.k === 'lugar') { const o = M.lugar(S, sel.id); if (o) { g.globalAlpha = .4; D.rombo(g, o.x, o.y, o.w || 1, o.h || 1, '#f0b429'); g.globalAlpha = 1; } }
     if (ui.llevar) for (const o of S.salas) if (ui.llevar.vale(o)) { g.globalAlpha = .3 + .12 * Math.sin(t / 160); D.rombo(g, o.x, o.y, o.w, o.h, '#2aa56f'); g.globalAlpha = 1; }
     if (obra) cuadricula();
 
+    oidos = 0; est.voz = null;
     // gente, animales y vehículos
     const V = [], hora = M.hora(S), globos = [], h = (x, y, f, k) => { const [a, b] = D.iso(x, y); if (!fuera(a, b)) V.push({ k: k == null ? x + y : k, f: () => f(a, b) }); };
     for (const p of [...S.res, ...S.vis, ...S.plant, ...S.fam]) if (!(ui.llevar && ui.llevar.id === p.id) && p.est !== 'fuera' && !(p.asc > 0)) h(p.x, p.y, (a, b) => gente(p, a, b, t, cerca, globos, sel), p.x + p.y + (p.est === 'usa' && p.sit ? .3 : 0) + (p.acc === 'duerme' ? .7 : 0));
     if (S.visita) { const v = S.visita; h(v.x, v.y, (a, b) => { D.pega(g, D.persona({ k: 'i', quien: v.quien, dir: v.dir, look: {}, esp2: v.esp2 }, false, v.est === 'anda' ? Math.floor(v.paso) & 3 : 0), a, b); g.strokeStyle = '#f0b429'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, 14 + Math.sin(t / 200) * 2, 7 + Math.sin(t / 200), 0, 0, 7); g.stroke(); }); }
-    if (S.gato) { const q = S.gato; h(q.x, q.y, (a, b) => D.pega(g, D.gato(q.est === 'anda' ? Math.floor(q.paso) & 3 : 0, q.dir, q.est !== 'anda', q.jersey || 0), a, b)); }
+    if (S.gato) { const q = S.gato, l = M.duermeGato(S); if (l) h(q.x, q.y, (a, b) => { const y = b - (l.c ? 13.500 : 10.300); D.pega(g, X.ovillo(q.dir || 1, q.jersey || 0, Math.sin(t / 700) > 0 ? 1 : 0), a, y); if (cerca) for (let i = 0; i < 2; i++) { const c = (t / 2400 + i / 2) % 1; g.globalAlpha = 1 - c; g.fillStyle = '#1f51a5'; g.font = `800 ${6 + c * 5}px 'Baloo 2', sans-serif`; g.fillText('z', a + 7 + c * 8, y - 11 - c * 15); g.globalAlpha = 1; } }, q.x + q.y + (l.c ? .75 : .32)); else h(q.x, q.y, (a, b) => D.pega(g, D.gato(q.est === 'anda' ? Math.floor(q.paso) & 3 : 0, q.dir, q.est !== 'anda', q.jersey || 0), a, b)); }
     for (const p of S.palomas) h(p.x, p.y, (a, b) => { const vu = p.vx != null; D.pega(g, D.paloma(vu ? 1 + (Math.floor(t / 90) & 1) : 0, p.dir || 1), a, b - (vu ? 26 : 0)); g.strokeStyle = '#f0b429'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, 13, 6.5, 0, 0, 7); g.stroke(); });
     const aro = (a, b, w) => { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; const q = w + Math.sin(t / 170) * 1.6; g.beginPath(); g.ellipse(a, b, q, q / 2, 0, 0, 7); g.stroke(); };
     for (const d of S.dent) h(d.x, d.y, (a, b) => { aro(a, b, 15); D.pega(g, D.dentadura(Math.floor(t / 130 + d.id) & 1, d.dir || 1), a, b - Math.abs(Math.sin(t / 110 + d.id)) * 7); });
@@ -55,7 +56,7 @@ const Escena = (() => {
     }
     coches(t, h);
     V.sort((a, b) => a.k - b.k); let i = 0;
-    for (const o of lista) { while (i < V.length && V[i].k < o.k) V[i++].f(); const os = o.s; if (o.x + os.x0 < x1 && o.x + os.x0 + os.w > x0 && o.y + os.y0 < y1 + 40 && o.y + os.y0 + os.h > y0) { if (o.sala) { if (cam.z > .5 || o.sala.cola.length > 3) { const q = Math.max(1, Math.min(1.7, .78 / cam.z)); g.drawImage(o.s.c, o.x + o.s.x0 * q, o.y + o.s.y0 * q, o.s.w * q, o.s.h * q); } } else if (o.v) mece(o.s, o.x, o.y, o.y + 17, t, o.v); else D.pega(g, o.s, o.x, o.y); if (o.sala && o.sala.cola.length) D.pega(g, D.cuentaCola(o.sala.cola.length), o.x, o.y - 24); } }
+    for (const o of lista) { while (i < V.length && V[i].k < o.k) V[i++].f(); const os = o.s; if (o.x + os.x0 < x1 && o.x + os.x0 + os.w > x0 && o.y + os.y0 < y1 + 40 && o.y + os.y0 + os.h > y0) { if (o.sala) { if (!foto && cam.z > .5 || o.sala.cola.length > 3) { const q = Math.max(1, Math.min(1.7, .78 / cam.z)); g.drawImage(o.s.c, o.x + o.s.x0 * q, o.y + o.s.y0 * q, o.s.w * q, o.s.h * q); } } else if (o.tv) { if (cam.z > .4) tele(o, t); } else if (o.v) mece(o.s, o.x, o.y, o.y + 17, t, o.v); else if (o.af) { D.pega(g, o.af === 'semaforo' ? X.recuerdo('semaforo', o.ej, [0, 0, 2, 2, 2, 1][Math.floor(t / 1400 + o.id) % 6]) : o.s, o.x, o.y); if (cerca) X.mueve(g, o.af, o.x, o.y, t, o.id, o.ej > 1); } else D.pega(g, o.s, o.x, o.y); if (!foto && o.sala && o.sala.cola.length) D.pega(g, D.cuentaCola(o.sala.cola.length), o.x, o.y - 24); } }
     while (i < V.length) V[i++].f();
 
     // máquinas en marcha, averías y nube de obra
@@ -67,11 +68,10 @@ const Escena = (() => {
     if (cerca) for (const o of S.salas) { const f = M.mueblesDe(o).fx; if (f.length) for (const q of f) { const c = M.punto(o, [q[1], q[2]]), [a, b] = D.iso(c.x, c.y, q[3]); if (!fuera(a, b)) ambiente(q[0], o, a, b, t); } }
     if (S.coc.olor > 0) for (const o of S.salas) if (o.t === 'cocina' || o.t === 'despensa') { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 26); D.humo(g, a, b, t, false, '#8fae3f'); }
     if (S.asc.rota) for (const o of S.objs) if (o.t === 'ascensor') { const [a, b] = D.iso(o.x + .5, o.y + .5, 56 + Math.sin(t / 200) * 3); D.humo(g, a, b + 40, t, true); D.pega(g, D.globo('obra'), a, b); }
-    iluminar(t, hora, x0, y0, x1, y1); llueve(t, x0, y0, x1, y1); cielo(t, hora, x0, y0, x1, y1);
+    iluminar(t, hora, x0, y0, x1, y1); resplandor(t, nocheDe(hora)); llueve(t, x0, y0, x1, y1); cielo(t, hora, x0, y0, x1, y1);
     if (S.fiesta > 0) { farolillos(t); adornos(S.tema, t, x0, y0, x1, y1, M.esNoche(S) || hora > 19.5); }
     if (S.levante > 0) { g.strokeStyle = '#fff9'; g.lineWidth = 1.6 / cam.z; g.beginPath(); for (let j = 0; j < 30; j++) { const a = x0 + ((j * 137 + t * .55) % (x1 - x0 + 200)) - 100, b = y0 + (j * 71 % 100) / 100 * (y1 - y0); g.moveTo(a, b); g.quadraticCurveTo(a + 30, b - 6, a + 64, b + 10); } g.stroke(); }
-    for (const [a, b, q] of globos) D.pega(g, D.globo(q), a, b);
-    efectos(dt);
+    if (!foto) { for (const [a, b, q] of globos) D.pega(g, D.globo(q), a, b); efectos(dt); }
     if (obra) fantasma(obra, t); else guias(t);
   }
   // Flechas en el borde hacia lo que pide un toque y no se ve
@@ -110,15 +110,24 @@ const Escena = (() => {
     if (o && !st) { sent = DEPIE[o.t] == null && o.t !== 'termas' || o.t === 'siesta' || o.t === 'bano'; alz = DEPIE[o.t] || 0; } if (o && st) sent = o.t === 'pers' || o.t === 'aula'; if (st && p.acc === 'descansa' && p.est === 'usa') sent = true;
     const paso = p.est === 'anda' || p.anda ? Math.floor(p.paso) & 3 : p.ach && p.ach.t === 'compas' && !sent ? Math.floor(t / 130) & 3 : 0, tem = p.ach && p.ach.t === 'frio' ? Math.sin(t / 22 + p.id) * .8 : 0, y = b - alz, ges = cerca && !p.noc ? gestoDe(p, o, t) : '', gf = ges ? Math.floor(t / VEL[ges] + p.id) & 3 : 0, spr = D.persona(p.noc ? { ...p, disf: 'dormir' } : ges ? { ...p, ges, gf, cara: CARA[ges] || '' } : p, sent, paso);
     if (o && o.t === 'termas' && !st) { g.save(); g.beginPath(); g.rect(a - 24, y - 110, 48, 96); g.clip(); D.pega(g, spr, a, y - 4); g.restore(); } else { const an = p.est === 'anda' || p.anda, f = t / 1000 * 9 + p.id; g.save(); g.translate(a + tem, y - (an ? Math.abs(Math.sin(f)) * 1.5 : 0)); if (an) g.rotate(Math.sin(f) * .045); else if (ges === 'rie') g.translate(0, Math.abs(Math.sin(t / 95 + p.id)) * -1.300); else if (ges === 'baila' || p.est === 'usa' && p.acc === 'baila') { g.translate(Math.sin(t / 420 + p.id) * 3, Math.abs(Math.sin(t / 210 + p.id)) * -2.400); g.rotate(Math.sin(t / 420 + p.id) * .07); } else g.scale(1, 1 + Math.sin(t / 620 + p.id * 1.7) * .012); D.pega(g, spr, 0, 0); g.restore(); }
-    if (ges) chispa(ges, p, a, y, t, gf); if (cl.lluvia > .12 && !sent && fuera(p)) D.pega(g, D.paraguas(p.id % 5, cl.viento > .75 && p.id % 4 === 0 ? 1 : 0), a + (p.dir < 0 ? -6 : 6), y - 12);
+    if (ges) { chispa(ges, p, a, y, t, gf); if (SUENA[ges] && !foto) oye(p, SUENA[ges], a, b); } if (cl.lluvia > .12 && !sent && fuera(p)) D.pega(g, D.paraguas(p.id % 5, cl.viento > .75 && p.id % 4 === 0 ? 1 : 0), a + (p.dir < 0 ? -6 : 6), y - 12);
     if (sel && sel.id === p.id) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 13, 7, 0, 0, 7); g.stroke(); }
     if (p.sosp) D.humo(g, a + 6, b - 24, t, false, '#8fae3f'); if (p.k === 'f') { const q = p.sosp ? 'bano' : p.tipo === 'hija' && p.acc === 'visita' && p.charla < 2 ? 'pregunta' : p.tipo === 'yerno' && p.pac < 9 ? 'reloj' : ''; if (p.sosp) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); } if (q && (cerca || p.sosp)) globos.push([a, y - (sent ? 36 : 42), q]); return; }
     const alto = sent ? 34 : 41; if (p.bar > 0 && !st) { globos.push([a, y - alto - 2 + Math.sin(t / 120) * 2, 'bano']); g.strokeStyle = '#8fae3f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; } if (st && p.pregunta > 0) { p.pregunta -= .016; globos.push([a, y - 42, 'pregunta']); return; } if (p.bos) { globos.push([a, y - alto - 2 + Math.sin(t / 150) * 2, 'bosteza']); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
     const r = S.reto, pi = st || !r && !p.noc ? '' : p.noc ? 'luna' : r.t === 'ola' && p.sed ? 'sed' : r.t === 'disfraz' && p.k === 'r' && !p.disf ? 'disfraz' : r.t === 'urgencia' && p.urg ? 'urg' : ''; if (pi) { globos.push([a, y - alto - 2 + Math.sin(t / 130) * 2, pi]); g.strokeStyle = pi === 'urg' ? '#d8283b' : '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
-    if (p.ach && !st && cerca && p.acc !== 'servicio') D.aura(g, p, a, y, t, alto);
+    if (!foto && p.ach && !st && cerca && p.acc !== 'servicio') D.aura(g, p, a, y, t, alto);
     let q = ''; if (!st) { if (p.acc === 'viaje') q = 'mochila'; else if (p.falta) q = 'falta'; else if (p.pide && !p.atiende || p.atiende) q = 'cuida'; else if (p.sat < 36 && !p.ach) q = 'enfado'; else if (p.est === 'usa' && p.acc === 'come') q = 'come'; } else if (p.acc === 'viaje') q = 'mochila'; else if (p.acc === 'descansa' && p.est === 'usa') q = 'cafe'; else if (['limpia', 'riega', 'arregla'].includes(p.acc) && p.est === 'usa') q = 'obra';
     if (q && (cerca || q === 'enfado')) globos.push([a - (p.ach && !st ? 14 : 0), y - alto - (p.ach && !st ? -4 : 1), q]);
   }
+  // ---------- Pantallas ----------
+  const encendida = o => { if (S.apagon > 0 || o.o.rota) return false; const h = M.hora(S), hay = o.o.occ.some(x => x); return o.tv === 'tele' ? hay || h > 9 && h < 23.500 : o.tv === 'cine' ? hay : !!(o.o.occ[o.i] || o.o.pocc[o.i]); };
+  function tele(o, t) {
+    const { p, q, al } = o, rev = o.atras && o.tv === 'cine'; g.save(); g.transform((q[0] - p[0]) / 48, (q[1] - p[1]) / 48, 0, al / 28, p[0], p[1]); g.beginPath(); g.rect(0, 0, 48, 28); g.clip(); if (o.atras && !rev) { g.fillStyle = '#39444d'; g.fillRect(0, 0, 48, 28); g.fillStyle = '#2b343c'; for (let i = 0; i < 6; i++) g.fillRect(10, 6 + i * 2.600, 28, 1.200); g.fillStyle = encendida(o) ? '#ff5a4a' : '#5b6670'; g.fillRect(41, 23, 2, 1.500); g.restore(); return; } if (rev) { g.translate(48, 0); g.scale(-1, 1); } // por detrás: la tela del cine se ve al revés; una tele, no
+    const h = M.hora(S); if (encendida(o)) X.pantalla(g, o.tv, t, o.o.id + o.i, cl); else if (['llamada', 'novela', 'chat'].includes(o.tv) && !(S.apagon > 0) && !o.o.rota && h > 8 && h < 22) X.pantalla(g, 'ajuste', t); else { g.fillStyle = '#2b3540'; g.fillRect(0, 0, 48, 28); } g.fillStyle = '#ffffff1c'; g.beginPath(); g.moveTo(6, 0); g.lineTo(18, 0); g.lineTo(6, 28); g.lineTo(-6, 28); g.fill(); g.restore();
+  }
+  // De noche la tele tiñe de azul lo que tiene delante
+  function resplandor(t, n) { if (n < .15 || S.apagon > 0) return; g.globalCompositeOperation = 'lighter'; for (const o of lista) if (o.tv && o.tv !== 'chat' && (!o.atras || o.tv === 'cine') && encendida(o)) { const a = (o.p[0] + o.q[0]) / 2, b = (o.p[1] + o.q[1]) / 2 + o.al / 2, r = o.tv === 'cine' ? 90 : 54; g.globalAlpha = n * (.2 + Math.sin(t / 130 + o.x) * .03 + Math.sin(t / 47) * .02); g.drawImage(frio.c, a - r, b - r * .55, r * 2, r * 1.300); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  const frio = D.sprite('frio', -64, -64, 64, 64, c => { const r = c.createRadialGradient(0, 0, 0, 0, 0, 64); [[0, 1], [.3, .6], [.65, .2], [1, 0]].forEach(([p, a]) => r.addColorStop(p, `rgba(120,190,255,${a})`)); c.fillStyle = r; c.fillRect(-64, -64, 128, 128); }, 1);
   // ---------- Luz: cada hora tiene la suya ----------
   const HORAS = [[0, 78, 92, 168], [5.4, 78, 92, 168], [6.8, 226, 178, 190], [8.4, 255, 240, 220], [10.4, 255, 255, 255], [16.8, 255, 255, 255], [18.6, 255, 228, 186], [20, 248, 190, 160], [21.2, 166, 134, 190], [22.4, 78, 92, 168], [24, 78, 92, 168]];
   const tinte = h => { let i = 0; while (i < HORAS.length - 2 && HORAS[i + 1][0] < h) i++; const a = HORAS[i], b = HORAS[i + 1], q = (h - a[0]) / (b[0] - a[0] || 1); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * q); }, nocheDe = h => h < 5.5 ? 1 : h < 8 ? (8 - h) / 2.5 : h < 18.6 ? 0 : h < 21.6 ? (h - 18.6) / 3 : 1;
@@ -176,8 +185,12 @@ const Escena = (() => {
   }
   // Coches que pasan por la calle
   // Detalles sueltos de cada gesto: polvo, gotas, chispas, notas y risas
+  // De los que están hablando o riéndose a la vista, uno al azar: juego.js decide cuándo se le oye
+  const SUENA = { habla: 'habla', rie: 'risa', bosteza: 'bosteza', guitarra: 'canta', baila: 'risa', saluda: 'saluda', taza: 'gusto', come: 'gusto', cruza: 'queja' }; let oidos = 0;
+  function oye(p, q, a, b) { const x = (a - cam.x) * cam.z / (est.vw / 2), y = (b - cam.y) * cam.z / (est.vh / 2); if (Math.abs(x) > 1 || Math.abs(y) > 1) return; oidos++; if (Math.random() * oidos < 1) est.voz = { p, q, pan: x * .7, vol: Math.min(1, cam.z / 1.500) * (1 - Math.hypot(x, y) * .4) }; }
   function chispa(q, p, a, y, t, f) {
     const d = p.dir < 0 ? -1 : 1; if (q === 'barre') for (let i = 0; i < 3; i++) { const c = (t / 700 + i / 3) % 1; g.globalAlpha = .45 * (1 - c); D.elipse(g, a + d * (13 + c * 9 + i * 2), y - 1 - c * 6, 1.500 + c * 3, 1.200 + c * 2, '#c9b48c'); }
+    else if (q === 'sarten' || q === 'taza' && p.id % 2 || q === 'come' && p.id % 3 === 0) { const x = q === 'sarten' ? 17 : 8, z = q === 'sarten' ? 17 : 20; for (let i = 0; i < 3; i++) { const c = (t / 1500 + i / 3 + p.id * .17) % 1; g.globalAlpha = (q === 'sarten' ? .5 : .35) * (1 - c); D.elipse(g, a + d * x + Math.sin(t / 330 + i * 2) * 2, y - z - c * (q === 'sarten' ? 26 : 13), 1.500 + c * (q === 'sarten' ? 5 : 2.200), 1.200 + c * (q === 'sarten' ? 4 : 1.800), '#ffffff'); } }
     else if (q === 'riega') { g.fillStyle = '#4aa3c7'; for (let i = 0; i < 6; i++) { const c = (t / 420 + i / 6) % 1; g.globalAlpha = .9; g.fillRect(a + d * (20 + (i % 3)) - .5, y - 15 + c * 16, 1.200, 2.400); } }
     else if (q === 'golpea' && f === 2) for (let i = 0; i < 6; i++) D.linea(g, i % 2 ? '#f0b429' : '#ff8b3d', 1.300, [a + d * 20, y - 13], [a + d * 20 + Math.cos(i * 1.05) * 6, y - 13 + Math.sin(i * 1.05) * 5]);
     else if ((q === 'guitarra' || q === 'baila') && p.id % 2) { const c = (t / 1300 + p.id * .37) % 1; g.globalAlpha = 1 - c; g.fillStyle = '#c2246c'; g.font = '800 11px sans-serif'; g.fillText(c < .5 ? '♪' : '♫', a + 10 + Math.sin(c * 6) * 4, y - 34 - c * 18); }
@@ -188,9 +201,12 @@ const Escena = (() => {
   function coches(t, h) { autos = []; const { W, H } = S.def, L = W + 40; for (let k = 0; k < 3; k++) { const P = [23000, 31000, 41000][k], c = (t + k * 9000) / P, q = c - Math.floor(c); if (q > .5) continue; const x = W + 20 - q * 2 * L, y = H - .98, [a, b] = D.iso(x, y); h(x, y, (a, b) => D.pega(g, coche(['#e2402f', '#2f66bd', '#f0b429', '#5fae8c', '#f4f1ea'][(Math.floor(c) + k * 2) % 5]), a, b), x + y + 1.2); const [u, v] = D.iso(x - 1.6, y + .4, 4); autos.push([u, v, 62]); } }
   // Lo que se mueve en cada sala: vapor, tambores, película
   function ambiente(k, o, a, b, t) {
+    if (k === 'fuego') { // llama azul debajo, humo encima y, de tarde en tarde, un flambeado
+      if (!o.pocc.some(x => x && (M.quien(S, x) || {}).est === 'usa')) return; for (let i = 0; i < 4; i++) { g.globalAlpha = .85; D.elipse(g, a - 4 + i * 2.700, b + 1.200 + (i & 1) * .8, 1, 1.800 + Math.sin(t / 60 + i * 2) * .7, i & 1 ? '#4aa3ff' : '#8fd0ff'); } for (let i = 0; i < 4; i++) { const q = (t / 1900 + i / 4 + o.id * .13) % 1; g.globalAlpha = .42 * (1 - q); D.elipse(g, a + Math.sin(t / 420 + i * 2) * 3 + q * 4, b - 9 - q * 34, 2 + q * 6, 1.700 + q * 5, i & 1 ? '#ffffff' : '#e3dfd8'); } g.globalAlpha = 1;
+      const f = (t + o.id * 3100) % 13000; if (f < 620) { const q = Math.sin(f / 620 * 3.140); for (const [w, h, c] of [[7, 26, '#ff8b3d'], [5, 19, '#ffc24a'], [2.700, 11, '#fff3c0']]) { g.fillStyle = c; g.beginPath(); g.moveTo(a - w * q, b - 5); g.quadraticCurveTo(a - w * q + Math.sin(t / 50) * 2, b - 5 - h * q * .5, a + Math.sin(t / 70) * 2, b - 5 - h * q); g.quadraticCurveTo(a + w * q, b - 5 - h * q * .5, a + w * q, b - 5); g.fill(); } } return;
+    }
     if (k === 'vapor') { if (o.pocc && !o.pocc.some(x => x)) return; for (let i = 0; i < 3; i++) { const q = (t / 1700 + i / 3 + o.id * .13) % 1; g.globalAlpha = .5 * (1 - q); D.elipse(g, a + Math.sin(t / 420 + i * 2) * 2.4, b - q * 22, 1.8 + q * 4.2, 1.5 + q * 3.4, '#ffffff'); } g.globalAlpha = 1; }
     else if (k === 'giro') { const an = t / 260 + o.id; g.strokeStyle = '#ffffffcc'; g.lineWidth = 1.5; g.beginPath(); g.arc(a, b, 3.6, an, an + 1.6); g.stroke(); g.strokeStyle = '#c2246cbb'; g.beginPath(); g.arc(a, b, 2.6, an + 3, an + 4.2); g.stroke(); }
-    else if (k === 'cine') { if (!o.occ.some(x => x)) return; const m = Math.floor(t / 1400) % 4; g.globalAlpha = .32 + Math.sin(t / 70) * .08; D.elipse(g, a, b, 26, 15, ['#ffe28a', '#9fd6ea', '#f7c5d6', '#c5e4a8'][m]); g.globalAlpha = 1; }
   }
   function farolillos(t) { const [x, y, w, h] = S.def.ed[0], C = ['#e2402f', '#f0b429', '#1f51a5', '#2aa56f', '#c2246c']; const tira = (a, b) => { g.strokeStyle = '#33454d99'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48, [u, v] = D.iso(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 67 - Math.sin((q * 4 % 1) * 3.14) * 10); i ? g.lineTo(u, v) : g.moveTo(u, v); } g.stroke(); for (let i = 0; i <= 12; i++) { const q = i / 12, X = a[0] + (b[0] - a[0]) * q, Y = a[1] + (b[1] - a[1]) * q, [u, v] = D.iso(X, Y, 62 - Math.sin((q * 4 % 1) * 3.14) * 10 + Math.sin(t / 300 + i) * 1.5); D.elipse(g, u, v, 5, 6, C[i % 5]); D.elipse(g, u - 1.5, v - 2, 1.5, 1.5, '#ffffff99'); } }; tira([x, y + h], [x + w, y + h]); tira([x + w, y], [x + w, y + h]); tira([x, y + h / 2], [x + w, y + h / 2]); }
   function efectos(dt) {
@@ -213,7 +229,15 @@ const Escena = (() => {
     if (sala) for (const [x, y] of esquinas(o)) { const [a, b] = D.iso(x, y), r = Math.min(15, 9.5 / cam.z) + Math.sin(t / 220); D.elipse(g, a, b, r, r, '#1f51a5'); D.elipse(g, a, b, r * .72, r * .72, '#fff'); }
   }
   const esquinas = o => [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.h], [o.x, o.y + o.h]];
+  // Una foto aparte, a su tamaño: toda la casa o lo que se ve
+  function retrata(w, h, toda) {
+    const antes = [cv, g, est.vw, est.vh, est.dpr, cam.x, cam.y, cam.z], c = document.createElement('canvas'); c.width = w; c.height = h;
+    try {
+      cv = c; g = c.getContext('2d'); foto = true; if (toda) { let a = 1e9, b = 1e9, m = -1e9, n = -1e9; for (const [x, y, u, v] of M.rects(S)) for (const [p, q, z] of [[x, y, 52], [x + u, y, 0], [x, y + v, 0], [x + u, y + v + 1, 0]]) { const [i, j] = D.iso(p, q, z); a = Math.min(a, i); m = Math.max(m, i); b = Math.min(b, j); n = Math.max(n, j); } cam.z = Math.min(w / (m - a + 90), h / (n - b + 130), 1.500); cam.x = (a + m) / 2; cam.y = (b + n) / 2 - 18 / cam.z; est.vw = w; est.vh = h; est.dpr = 1; } else { const k = Math.max(w / est.vw, h / est.vh); est.vw = w / k; est.vh = h / k; est.dpr = k; }
+      for (let i = 0; i < 60; i++) { pinta(ant, { sel: null, obra: null, llevar: null }); if (!pendiente) break; }
+    } finally { [cv, g, est.vw, est.vh, est.dpr, cam.x, cam.y, cam.z] = antes; foto = false; } return c;
+  }
   const enMano = (p, sx, sy) => { const { dpr } = est; g.setTransform(dpr * cam.z * 1.25, 0, 0, dpr * cam.z * 1.25, sx * dpr, sy * dpr); D.pega(g, D.persona({ ...p, dir: 1, esp2: 0 }, false, Math.floor(ant / 110) & 3), 0, -14); };
 
-  return { cam, est, inicia, medir, aMundo, aCasilla, aPantalla, mirar, zoomEn, limita, encuadre, pon, pinta, puertaEn, esquinas, enMano };
+  return { foto: retrata, cam, est, inicia, medir, aMundo, aCasilla, aPantalla, mirar, zoomEn, limita, encuadre, pon, pinta, puertaEn, esquinas, enMano };
 })();
