@@ -95,7 +95,7 @@ const Pincel = (() => {
   function contorno(c, col, r) { const t = lienzo(c.width, c.height), g = t.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, t.width, t.height); const o = lienzo(c.width, c.height), q = o.getContext('2d'); for (let i = 0; i < 8; i++) q.drawImage(t, Math.cos(i * .7854) * r, Math.sin(i * .7854) * r); q.drawImage(c, 0, 0); return o; }
   function sprite(k, x0, y0, x1, y1, f, e = SS, fin) {
     let s = cache.get(k); if (s) { s.u = ++uso; return s; }
-    if (cache.size > 1300) [...cache].sort((a, b) => a[1].u - b[1].u).slice(0, 400).forEach(([q]) => cache.delete(q)); // fuera lo que lleva más tiempo sin verse
+    if (cache.size > 1700) [...cache].sort((a, b) => a[1].u - b[1].u).slice(0, 400).forEach(([q]) => cache.delete(q)); // fuera lo que lleva más tiempo sin verse
     let c = lienzo((x1 - x0) * e, (y1 - y0) * e); const g = c.getContext('2d'); g.scale(e, e); g.translate(-x0, -y0); f(g);
     if (fin) c = fin(c, e, x0, y0); if (c.c) { x0 = c.x0; y0 = c.y0; c = c.c; } s = { c, x0, y0, w: c.width / e, h: c.height / e, u: ++uso }; cache.set(k, s); return s;
   }

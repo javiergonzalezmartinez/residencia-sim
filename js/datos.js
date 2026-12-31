@@ -179,8 +179,8 @@ const Datos = (() => {
     },
     {
       n: 'Croquetal del Río', W: 31, H: 26, ed: [[5, 4, 16, 14]], alas: [{ r: [21, 6, 7, 9], p: 4000 }], pu: 12, caja: 19000, fama: 45, oro: 9, plata: 15, vip: 'marques', gato: 1,
-      f: ['cocina'], salas: ['bano', 'pers', 'despensa', 'gim', 'croq'], objs: ['domino'], ach: ['siesta', 'rodilla', 'croqueta'], sucesos: ['cole', 'feria', 'alcaldesa', 'ensaladilla', 'duelo', 'verdura'],
-      nov: [['La comida se compra', 'Eliges menú y cuánto pides. Si se pasa de fecha, alguien se arrepentirá.']],
+      f: ['cocina', 'deco'], salas: ['bano', 'pers', 'despensa', 'gim', 'croq'], objs: ['domino'], ach: ['siesta', 'rodilla', 'croqueta'], sucesos: ['cole', 'feria', 'alcaldesa', 'ensaladilla', 'duelo', 'verdura'],
+      nov: [['A tu gusto', 'Toca una sala y pulsa Decorar: pared, zócalo, suelo y cuadros. En los dormitorios sube el ánimo.'], ['La comida se compra', 'Eliges menú y cuánto pides. Si se pasa de fecha, alguien se arrepentirá.']],
       meta: { res: 13, curas: 25, fama: 52 }, carta: 'Aquí se fríe todo. Hay rodillas que anuncian lluvia y vecinos con aspecto de croqueta. Vas a necesitar un manitas.'
     },
     {
@@ -208,7 +208,7 @@ const Datos = (() => {
       meta: { res: 22, curas: 115, fama: 62, inventos: 2 }, carta: 'Nadie ve nada y todos lo buscan. Abre un taller de inventos y ten cuidado: por aquí los bostezos se contagian.'
     },
     {
-      n: 'Refranes de la Sierra', W: 38, H: 34, ed: [[4, 15, 16, 13]], alas: [{ r: [4, 4, 16, 11], p: 5000 }, { r: [20, 15, 14, 13], p: 6000 }, { r: [20, 4, 14, 11], p: 7000 }], pu: 11, caja: 38000, fama: 40, oro: 14, plata: 22, vip: 'tiza', gato: 1, tiempo: 1, rival: 1,
+      n: 'Refranes de la Sierra', nieva: 1, W: 38, H: 34, ed: [[4, 15, 16, 13]], alas: [{ r: [4, 4, 16, 11], p: 5000 }, { r: [20, 15, 14, 13], p: 6000 }, { r: [20, 4, 14, 11], p: 7000 }], pu: 11, caja: 38000, fama: 40, oro: 14, plata: 22, vip: 'tiza', gato: 1, tiempo: 1, rival: 1,
       f: ['noche'], salas: ['radio', 'refran', 'biblioteca'], objs: [], ach: ['rodilla', 'cardado', 'frio', 'nietitis', 'gafas', 'batalla', 'refran'], sucesos: ['bostezo', 'excursion', 'rival', 'inspeccion', 'aumento', 'palomas', 'alcaldesa', 'duelo', 'verdura', 'ola', 'tele', 'torneo'],
       nov: [['De noche también se vive', 'Hay quien asalta la nevera. Pon a alguien en el turno de noche o toca a los paseantes.']],
       meta: { res: 24, curas: 140, fama: 65 }, carta: 'A quien madruga, le duele la espalda. Empiezas en un ala pequeña y tendrás que comprar el resto.'
@@ -232,7 +232,7 @@ const Datos = (() => {
       meta: { res: 18, platos: 300, duelos: 2, fama: 62 }, carta: 'Aquí se come muy en serio y hace calor hasta en enero. Don Próspero ha abierto un catering al lado. Dice que las croquetas son suyas.'
     },
     {
-      n: 'Merendero Alto', isla: 1, W: 40, H: 31, ed: [[4, 4, 21, 18]], alas: [{ r: [25, 4, 11, 18], p: 7000 }], pu: 12, caja: 34000, fama: 42, oro: 14, plata: 21, vip: 'rotonda', gato: 1, tiempo: 1, usuarios: 1.6, llegan: .4,
+      n: 'Merendero Alto', isla: 1, nieva: 1, W: 40, H: 31, ed: [[4, 4, 21, 18]], alas: [{ r: [25, 4, 11, 18], p: 7000 }], pu: 12, caja: 34000, fama: 42, oro: 14, plata: 21, vip: 'rotonda', gato: 1, tiempo: 1, usuarios: 1.6, llegan: .4,
       f: ['furgo', 'viajes'], salas: ['tablao', 'podo'], objs: [], ach: ['siesta', 'rodilla', 'croqueta', 'cardado', 'frio', 'compas', 'juanete'], sucesos: ['urgencia', 'torneo', 'excursion', 'bostezo', 'inspeccion', 'aumento', 'cole', 'alcaldesa', 'ensaladilla'],
       nov: [['Todos quieren apuntarse', 'En este pueblo hay cola para el centro de día. Falta quien conduzca.'], ['Excursiones', 'En Gestión eliges destino y qué se lleva. De vuelta traen recuerdos.']],
       meta: { usuarios: 12, vecinos: 3, curas: 90, fama: 64 }, carta: 'Un pueblo en cuesta donde nadie quiere mudarse, pero todos quieren merendar. Pon furgonetas, buenos talleres y gánate su confianza.'
@@ -244,7 +244,7 @@ const Datos = (() => {
       meta: { res: 26, fiestas: 10, bodas: 1, fama: 72 }, carta: 'El pueblo entero vive para la siguiente fiesta. Y don Ramiro guarda los cohetes en el armario. Si dos residentes se miran mucho, prepara la tarta.'
     }
   ];
-  const LIBRE = { n: 'Solar propio', W: 62, H: 36, ed: [[4, 5, 24, 21]], alas: [{ r: [28, 5, 12, 11], p: 5000 }, { r: [28, 16, 12, 10], p: 5000 }, { r: [45, 6, 14, 13], p: 7000, asc: [21, 25, 46, 18] }], pu: 15, caja: 60000, fama: 55, gato: 1, tiempo: 1, salas: Object.keys(SALAS), objs: Object.keys(OBJETOS).filter(o => !OBJETOS[o].regalo && !OBJETOS[o].fijo), ach: Object.keys(ACHAQUES), f: ['cocina', 'furgo', 'familias', 'fiestas', 'viajes', 'equipo', 'noche'], sucesos: ['bostezo', 'excursion', 'inspeccion', 'aumento', 'palomas', 'levante', 'feria', 'alcaldesa', 'cole', 'ensaladilla', 'duelo', 'verdura', 'apagon', 'goteras', 'ola', 'mando', 'torneo', 'tele', 'urgencia'], meta: {}, libre: 1, carta: 'Sin objetivos y con todo abierto. Haz lo que te apetezca.' };
+  const LIBRE = { n: 'Solar propio', W: 62, H: 36, ed: [[4, 5, 24, 21]], alas: [{ r: [28, 5, 12, 11], p: 5000 }, { r: [28, 16, 12, 10], p: 5000 }, { r: [45, 6, 14, 13], p: 7000, asc: [21, 25, 46, 18] }], pu: 15, caja: 60000, fama: 55, gato: 1, tiempo: 1, salas: Object.keys(SALAS), objs: Object.keys(OBJETOS).filter(o => !OBJETOS[o].regalo && !OBJETOS[o].fijo), ach: Object.keys(ACHAQUES), f: ['cocina', 'deco', 'furgo', 'familias', 'fiestas', 'viajes', 'equipo', 'noche'], sucesos: ['bostezo', 'excursion', 'inspeccion', 'aumento', 'palomas', 'levante', 'feria', 'alcaldesa', 'cole', 'ensaladilla', 'duelo', 'verdura', 'apagon', 'goteras', 'ola', 'mando', 'torneo', 'tele', 'urgencia'], meta: {}, libre: 1, carta: 'Sin objetivos y con todo abierto. Haz lo que te apetezca.' };
 
   // Peticiones del vecino célebre de cada pueblo
   const PETICIONES = {

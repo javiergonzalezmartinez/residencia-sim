@@ -77,6 +77,8 @@ svg { width:24px; height:24px; fill:currentColor; display:block; }
 .boton { min-height:44px; padding:0 16px; border-radius:12px; background:var(--azul); color:#fff; white-space:nowrap; }
 .boton.verde { background:var(--verde); } .boton.rojo { background:var(--buga); } .boton.claro { background:#e6ede6; color:var(--verde); }
 .boton:disabled { opacity:.45; }
+.muestras { display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr)); gap:8px; margin:4px 0; } .muestras button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 4px 6px; border-radius:12px; background:#eef2ea; color:var(--tinta,#23303a); font-size:13px; line-height:1.15; font-weight:600; border:3px solid transparent; } .muestras canvas { width:100%; height:auto; aspect-ratio:3/2; border-radius:8px; display:block; } .muestras button.on { border-color:var(--verde); background:#fff; }
+.botones.deco { position:sticky; bottom:-14px; background:var(--cal); padding:8px 0 10px; margin-top:4px; }
 .botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .grupo { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:14px 0 2px; }
 .grupo:first-child { margin-top:0; }

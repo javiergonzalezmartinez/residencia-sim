@@ -18,6 +18,13 @@ const Motor = (() => {
   // El día va de 8 a 23 h en el 85 % del tiempo; la noche pasa deprisa
   const hora = S => { const f = S.t / DIA; return f < .85 ? 8 + f / .85 * 15 : (23 + (f - .85) / .15 * 9) % 24; };
   const esNoche = S => S.t / DIA >= .85;
+  // El tiempo que hace sale de la partida y del mes, sin tirar dados: siempre es el mismo para la misma hora
+  const suerte = (a, b, c) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); }, LLUEVE = [.36, .32, .34, .42, .26, .1, .05, .07, .22, .4, .44, .36];
+  function clima(S) {
+    const m = S.mes, q = suerte(S.sem % 9973, m, 1), h0 = hora(S), h = h0 < 8 ? h0 + 24 : h0, em = estacion(S), prob = (S.def.tutorial && m < 2 ? 0 : LLUEVE[mesDe(S)]) * (S.def.siempre === 'calor' ? .4 : 1), llu = q < prob, ini = 8.6 + suerte(S.sem % 9973, m, 2) * 9, fin = ini + 2.6 + suerte(S.sem % 9973, m, 3) * 5, fz = .5 + .5 * suerte(S.sem % 9973, m, 4), ver = mesDe(S) > 4 && mesDe(S) < 9;
+    const nieva = !!S.def.nieva && em === 'frio', lluvia = llu ? fz * lim(Math.min((h - ini) / .7, (fin - h) / .7), 0, 1) : 0, mojado = !llu || h < ini ? 0 : h < fin ? lim((h - ini) / 1.3, 0, 1) * Math.min(1, fz * 1.25) : lim(1 - (h - fin) / 5, 0, 1) * Math.min(1, fz * 1.25), aire = suerte(S.sem % 9973, m, 5), ven = aire < .24 && !(S.def.tutorial && m < 1);
+    return { lluvia, mojado, viento: S.levante > 0 ? 1 : lim((ven ? .62 : .1 + aire * .16) + lluvia * .35, 0, 1), tormenta: llu && !nieva && lluvia > .25 && suerte(S.sem % 9973, m, 6) < (ver ? .75 : .3), arco: llu && h > fin - .3 && h < fin + 2 && h < 19.5 ? lim(Math.min((h - fin + .3) / .5, (fin + 2 - h) / .8), 0, 1) : 0, nieve: nieva };
+  }
   const mesDe = S => (S.mes + 3) % 12; // se empieza en abril
   const estacion = S => { if (S.def && S.def.siempre) return S.def.siempre; const m = mesDe(S); return m >= 5 && m <= 8 ? 'calor' : m >= 11 || m <= 1 ? 'frio' : ''; };
   const defNivel = n => n === 'libre' ? LIBRE : NIVELES[n];
@@ -124,7 +131,11 @@ const Motor = (() => {
     }
     return '';
   }
-  const ponSala = (S, o) => { const m = mueblesDe(o); S.salas.push({ id: ++S.uid, t: o.t, x: o.x, y: o.y, w: o.w, h: o.h, l: o.l, p: o.p, occ: m.st.map(() => 0), pocc: m.ps.map(() => 0), cola: [], uso: 0, rota: 0 }); };
+  const ponSala = (S, o) => { const m = mueblesDe(o); S.salas.push({ id: ++S.uid, t: o.t, x: o.x, y: o.y, w: o.w, h: o.h, l: o.l, p: o.p, occ: m.st.map(() => 0), pocc: m.ps.map(() => 0), cola: [], uso: 0, rota: 0, ...(o.est ? { est: { ...o.est } } : {}) }); };
+  // Decoración: p, pared; z, zócalo; s, suelo; c, cuadros. id 0 son los pasillos
+  const PRECIO = { p: 60, z: 60, c: 40 }, precioEstilo = (S, id, a, b) => { const o = id ? lugar(S, id) : null; a = a || {}; b = b || {}; return Object.keys({ ...a, ...b }).reduce((n, k) => n + ((a[k] || '') === (b[k] || '') ? 0 : k === 's' ? (o ? o.w * o.h * 7 : 420) : PRECIO[k] * (o ? 1 : 3)), 0); };
+  function estilo(S, id, est) { const v = {}; for (const k of ['p', 'z', 's', 'c']) if (est && est[k]) v[k] = est[k]; const e = Object.keys(v).length ? v : null; if (id) { const o = lugar(S, id); if (!o || !SALAS[o.t]) return; if (e) o.est = e; else delete o.est; } else S.pas = e || {}; S.M = { ...S.M }; }
+  function decorar(S, id, est, todas) { const o = id && lugar(S, id), L = o && todas ? S.salas.filter(q => q.t === o.t) : [o || { id: 0 }], c = L.reduce((n, q) => n + precioEstilo(S, q.id, q.id ? q.est : S.pas, est), 0); if (c > S.caja) return 'No llega el dinero'; S.caja -= c; for (const q of L) estilo(S, q.id, est); return ''; }
   const ponObj = (S, o) => S.objs.push({ id: ++S.uid, t: o.t, x: o.x, y: o.y, occ: o.t === 'domino' ? [0, 0] : [], pocc: [], agua: 100 });
   function construir(S, clase, o) {
     const e = sePuede(S, clase, o); if (e) return e; const c = clase === 'sala' ? precioSala(o.t, o.w, o.h) : OBJETOS[o.t].coste;
@@ -251,12 +262,13 @@ const Motor = (() => {
     } else if (p.est === 'anda') {
       const r = mover(S, p, dt, (p.look.ayuda === 'andador' ? VR * .85 : VR) * (usu ? 1.3 : 1));
       if (r === 'perdido') { const sale = p.acc === 'sale'; soltar(S, p); p.t = 1; if (sale) p.fuera = 1; else if (M.tapa[casilla]) { const e = entrada(S); p.x = e.x; p.y = e.y; } }
-      if (r === 'llega') { p.est = 'usa'; const o = p.sit && lugar(S, p.sit); p.t = { come: 6, ocio: 8, duerme: 3, estar: 5, pasea: 1, espera: 6, servicio: o ? SALAS[o.t].t : 5, bano: 5, taller: 2, visita: 2, viaje: 9, noct: 2.5 }[p.acc] || 3; if (p.acc === 'sale') p.fuera = 1; if (p.acc === 'come') servir(S, p); }
+      if (r === 'llega') { p.est = 'usa'; const o = p.sit && lugar(S, p.sit); p.t = { come: 6, ocio: 8, duerme: 3, estar: 5, pasea: 1, espera: 6, servicio: o ? SALAS[o.t].t : 5, bano: 5, taller: 2, visita: 2, viaje: 9, noct: 2.5, baila: 8 }[p.acc] || 3; if (p.acc === 'sale') p.fuera = 1; if (p.acc === 'come') servir(S, p); }
     } else if (p.est === 'usa') {
       if (p.acc === 'servicio') return; p.t -= dt; let sigue = false;
       if (p.acc === 'come') p.com = lim(p.com + 13 * dt * (.35 + .65 * comidaCalidad(S)) * (p.plato == null ? 1 : p.plato), 0, 100);
       if (p.acc === 'ocio') { const o = lugar(S, p.sit), an = o && o.t === 'salon' && o.pocc[0] && (quien(S, o.pocc[0]) || {}).est === 'usa'; p.oci = lim(p.oci + dt * (4.4 + (an ? 4.4 : 0) + (o ? OCIO[o.t] || 0 : 0) + (o && o.t === 'cine' && hora(S) > 16 ? 3 : 0)), 0, 100); if (o && o.t === 'biblioteca') p.des = lim(p.des + dt * 2.4, 0, 100); if (o && o.t === 'cafeteria') { p.com = lim(p.com + dt * 1.6, 0, 100); if (o.pocc.some(x => x) && p.t <= 0) { S.caja += 14; S.acum.dia += 14; efecto(S, p.x, p.y, '+14 €', 'cura'); } } }
       if (p.acc === 'duerme') { p.des = lim(p.des + dt * (tiene(S, 'colchon') ? 9 : 6.5), 0, 100); sigue = noche || p.des < 55; }
+      if (p.acc === 'baila') p.oci = lim(p.oci + dt * 4, 0, 100);
       if (p.acc === 'estar') p.des = lim(p.des + dt * 1.2, 0, 100);
       if (p.acc === 'taller') { p.asis = (p.asis || 0) + dt; p.oci = lim(p.oci + dt * 3.4, 0, 100); sigue = bloque(S) >= 0; }
       if (p.acc === 'visita') sigue = !!p.cita;
@@ -279,7 +291,7 @@ const Motor = (() => {
         if (p.com < (p.ach ? 38 : 58) && cuenta(S, 'cocina')) { const s = mejorSitio(S, p, ['comedor']); if (s) return sentar(S, p, s[0], s[1], 'come'); }
         if (p.ach && !noche) { const o = salaPara(S, p); p.falta = o ? '' : p.ach.diag < 100 ? 'consulta' : ACHAQUES[p.ach.t].sala; if (o && !(o.cola.length > 7 && azar(S) < .6)) return ponerCola(S, p, o); } else p.falta = '';
         if (p.oci < 80 && conF(S, 'furgo') && bloque(S) >= 0 && azar(S) < .4 && S.salas.some(o => o.t === 'dia' && o.occ.filter(x => !x).length > 3)) { const s = mejorSitio(S, p, ['dia']); if (s) return sentar(S, p, s[0], s[1], 'taller'); }
-        if (p.oci < 74) { const s = mejorSitio(S, p, S.levante > 0 ? ['salon', 'domino', 'biblioteca', 'cine', 'cafeteria'] : ['salon', 'domino', 'patio', 'biblioteca', 'cine', 'cafeteria', 'huerto']); if (s) return sentar(S, p, s[0], s[1], 'ocio'); }
+        if (p.oci < 74) { const s = mejorSitio(S, p, S.levante > 0 || clima(S).lluvia > .12 ? ['salon', 'domino', 'biblioteca', 'cine', 'cafeteria'] : ['salon', 'domino', 'patio', 'biblioteca', 'cine', 'cafeteria', 'huerto']); if (s) return sentar(S, p, s[0], s[1], 'ocio'); }
         if (h && azar(S) < .45) return sentar(S, p, h, p.cama, 'estar');
       }
       pasear(S, p, 'pasea');
@@ -502,7 +514,7 @@ const Motor = (() => {
     if (p.ach) { const o = salaPara(S, p); if (o && o.cola.length < 6) return ponerCola(S, p, o); p.falta = o ? '' : p.ach.diag < 100 ? 'consulta' : ACHAQUES[p.ach.t].sala; }
     if (h >= 13.2 && h < 15.2 && !p.comio && cuenta(S, 'cocina')) { const s = mejorSitio(S, p, ['comedor']); if (s) { p.comio = 1; confia(S, p, 3); return sentar(S, p, s[0], s[1], 'come'); } }
     if (bloque(S) >= 0) { const s = mejorSitio(S, p, ['dia']); if (s) return sentar(S, p, s[0], s[1], 'taller'); }
-    const s = mejorSitio(S, p, p.oci < 70 ? ['salon', 'patio', 'domino', 'dia'] : ['dia', 'patio']); if (s) return sentar(S, p, s[0], s[1], s[0].t === 'dia' ? 'espera' : 'ocio'); pasear(S, p, 'pasea');
+    const s = mejorSitio(S, p, clima(S).lluvia > .12 ? ['dia', 'salon', 'domino'] : p.oci < 70 ? ['salon', 'patio', 'domino', 'dia'] : ['dia', 'patio']); if (s) return sentar(S, p, s[0], s[1], s[0].t === 'dia' ? 'espera' : 'ocio'); pasear(S, p, 'pasea');
   }
   function mudanza(S) { // de usuario a residente
     const p = quien(S, S.dato), u = p && deUsuario(S, p), c = camaLibre(S); if (!u) return; if (!c) { S.cd.tq = DIA * 1.4; return resultado(S, 'reme', 'Sin cama no hay mudanza', 'Le he guardado la maleta en recepción. Haz un dormitorio y volverá a preguntar.'); }
@@ -595,7 +607,8 @@ const Motor = (() => {
     // achaques nuevos: cuando los anteriores ya tienen sala, o si te duermes en los laureles
     if (!noche && S.res.length >= 2 && S.ach.length < S.def.ach.length && (S.tAch -= dt) <= 0) { const listo = S.ach.every(a => cuenta(S, ACHAQUES[a].sala)); if (listo || S.tAch < -DIA * 1.6) { presenta(S); S.tAch = DIA * .55; return; } }
     // sucesos
-    if (!noche && !S.reto && !S.visita && !S.palomas.length && !S.via.est && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { const k = uno(S, L); S.ultSuc = k; lanza(S, k); } }
+    // Si el pueblo pide duelos, no se hacen de rogar
+    if (!noche && !S.reto && !S.visita && !S.palomas.length && !S.via.est && S.res.length >= 4 && (S.tSuc -= dt) <= 0 && !S.suceso && !enfermos(S).length) { S.tSuc = DIA * (S.def.tutorial ? 2.4 : 1.05 + azar(S) * .6); const L = S.def.sucesos.filter(k => k !== S.ultSuc && (!SUCESOS[k].si || SUCESOS[k].si(S))); if (L.length) { let k = uno(S, L); const me = S.def.meta || {}; if (me.duelos > S.duelos && S.mes >= (S.mesDuelo || 0) && L.includes('duelo')) k = 'duelo'; if (k === 'duelo') S.mesDuelo = S.mes + 3; S.ultSuc = k; lanza(S, k); } }
     // peticiones y final de nivel
     if ((S.tObj -= dt) <= 0) {
       S.tObj = .5; if (S.peti && !S.peti.hecha) { const P = PETICIONES[S.peti.k]; if (valorPeticion(S, P.f) >= P.v) { S.peti.hecha = 1; S.caja += P.premio; S.fama = lim(S.fama + 4, 0, 100); resultado(S, S.peti.k, 'Petición cumplida', `Bueno. No está mal. Aquí tienes ${euros(P.premio)} y mi bendición.`); } }
@@ -681,6 +694,6 @@ const Motor = (() => {
   const guardar = S => { const { M, fx, ...r } = S; return JSON.stringify(r); };
   function cargar(t) { const S = typeof t === 'string' ? JSON.parse(t) : t; if (!S || S.v !== 3) return null; Object.defineProperty(S, 'def', { get: () => defDe(S), enumerable: false }); S.fx = []; completa(S); rehacer(S); return S; }
 
-  return { DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
+  return { DIA, CUOTA, TOPE_CREDITO, MESES, nueva, paso, hora, esNoche, mesDe, estacion, abiertas, canon, girar, punto, puertaDe, mueblesDe, precioSala, cabe, sePuede, construir, demoler, comprarAla, buscaSitio, todos, quien, lugar, cuenta, cuantos, camas, asientos, satisfaccion, comidaCalidad, gastosMes, plantas, contratar, despedir, soltar, credito, objetivos, valorPeticion, estrellas, SUCESOS, decidir, tocarBostezo, espantar, consejo, entrada, parada, filaDe, rects, euros, miles, tiene, aviso, efecto, guardar, cargar, lanza, rehacer, explota, dejar, leVale, conF, previos, oficios, oficio, bloque, raciones, malas, enfermos, necesidad, frio, dietistas, conDieta, precioPedido, pedir, tirar, manzanilla, finDuelo, plazasDia, asientosDia, comprarFurgo, calmar, familiar, clima, precioEstilo, estilo, decorar, opciones, defDe, G, _: { azar, uno, lim, base, mayor, soltar, irA, sentar, lejos, mejorSitio, mover, pasear, camaLibre, marchar, mancha, resultado, visita, nuevoAchaque, ponerCola, guardaComida, gastar, casa, ponObj } };
 })();
 if (typeof module !== 'undefined') { module.exports = Motor; require('./cosas.js'); require('./vida.js'); }

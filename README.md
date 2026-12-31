@@ -17,9 +17,12 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 - **Excursiones** a cuatro destinos. Eliges qué se lleva, resuelves lo que pase por el camino y vuelven con recuerdos para decorar.
 - **Fiestas y torneos** que se juegan: función del colegio, baile de la feria, doce uvas, bingo, petanca, dominó y duelo de croquetas. También hay cumpleaños, carnaval, hoguera de San Juan y bodas.
 - **Luz y estaciones:** amanece, atardece y se encienden las farolas. El sol entra por las ventanas y el jardín cambia con el mes.
+- **Tiempo:** llueve, se forman charcos, hay tormentas, nieva en la sierra y el viento mueve los árboles. Con lluvia nadie sale al patio y el huerto se riega solo.
+- **Cada cual a lo suyo:** barren, cocinan, hacen punto, juegan al dominó, se ríen o bailan en las fiestas.
+- **Decorar a tu gusto:** pared, zócalo, suelo y cuadros de cada sala y de los pasillos, desde el segundo pueblo. Se ve antes de pagar, y un dormitorio cuidado sube el ánimo.
 - **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
 - **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
-- **Para volver:** treinta vecinos con historia, veinticuatro logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
+- **Para volver:** treinta vecinos con historia, veinticinco logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
 
 ![Una partida avanzada](capturas/partida.jpg)
 
@@ -41,6 +44,8 @@ Reme, la recepcionista, dice en cada momento qué hace falta. Al tocar su bocadi
 La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
 
 ![La misma casa cuando anochece](capturas/noche.jpg)
+
+![Una tarde de lluvia](capturas/lluvia.jpg)
 
 ![La planta de arriba, con cine y biblioteca](capturas/planta.jpg)
 

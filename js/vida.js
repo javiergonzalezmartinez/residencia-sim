@@ -10,7 +10,7 @@
   // Una casilla cualquiera del edificio a la que se pueda llegar
   function celda(S) { const m = S.M, e = entrada(S), c = m.campo(e.x | 0, e.y | 0); for (let i = 0; i < 60; i++) { const [x, y, w, h] = uno(S, rects(S)), a = x + Math.floor(azar(S) * w), b = y + Math.floor(azar(S) * h), k = m.N(a, b); if (c[k] >= 0 && !m.tapa[k]) return { x: a + .5, y: b + .5 }; } return { x: e.x, y: e.y - 2 }; }
 
-  G.extras.push(() => ({ via: { plan: null, est: '', t: 0, T: 1, d: '', ids: [], st: [], gorras: 0, bocas: 0, perc: 0, quien: 0, sat: 0, notas: [], regalos: [], vistos: {}, n: 0 }, puntos: [], dent: [], amor: null, cumple: 0, fiestaMes: -1, tema: '', apagon: 0, hoguera: 0, museo: 0, ambu: 0, nocDia: -1, pique: 0, album: [], torneos: 0, ticV: 0 }));
+  G.extras.push(() => ({ via: { plan: null, est: '', t: 0, T: 1, d: '', ids: [], st: [], gorras: 0, bocas: 0, perc: 0, quien: 0, sat: 0, notas: [], regalos: [], vistos: {}, n: 0 }, puntos: [], dent: [], amor: null, cumple: 0, fiestaMes: -1, tema: '', apagon: 0, hoguera: 0, museo: 0, ambu: 0, nocDia: -1, pique: 0, album: [], torneos: 0, ticV: 0, pas: {}, llovio: -1 }));
 
   // ---------- Achaques con vida propia ----------
   function achaques(S, dt) {
@@ -132,6 +132,9 @@
     if (S.nocDia !== S.mes) { S.nocDia = S.mes; const L = casa(S).filter(r => r.hab && !r.ach && r.acc === 'duerme'), n = Math.min(L.length, 1 + Math.floor(S.res.length / 7)); for (let i = 0; i < n; i++) { const p = L.splice(Math.floor(azar(S) * L.length), 1)[0]; p.noc = 1; soltar(S, p); p.t = i * 1.2; } }
     for (const p of S.res) if (p.noc === 1 && p.acc === 'noct' && p.est === 'usa') { p.noc = 0; if (conF(S, 'cocina') && raciones(S) > 3) gastar(S, 3); suma(S, 'asaltos'); efecto(S, p.x, p.y, uno(S, ['Asalto a la nevera', '¡Había flan!', 'Solo era un yogur']), 'medio'); mancha(S, p.x, p.y); }
   }
+  // En las fiestas se baila en el pasillo de la entrada
+  function pista(S) { const m = S.M, e = entrada(S), c = m.campo(e.x | 0, e.y | 0); for (let i = 0; i < 14; i++) { const x = (e.x | 0) - 4 + Math.floor(azar(S) * 9), y = (e.y | 0) - 2 - Math.floor(azar(S) * 6); if (x < 0 || y < 0 || x >= m.W || y >= m.H) continue; const k = m.N(x, y); if (m.den[k] && m.sala[k] < 0 && !m.tapa[k] && c[k] > 0 && c[k] < 12) return { x: x + .3 + azar(S) * .4, y: y + .3 + azar(S) * .4 }; } return null; }
+  G.decide.push((S, p, noche) => { if (!(S.fiesta > 0) || noche || p.ach || p.com < 32 || p.des < 18 || azar(S) > .6) return false; const q = pista(S); if (!q) return false; p.acc = 'baila'; irA(p, q.x, q.y); return true; });
   G.decide.push((S, p, noche) => { if (!p.noc) return false; if (!noche) { p.noc = 0; return false; } const o = S.salas.find(x => x.t === 'cocina'), q = o && puertaDe(o); if (!q) { p.noc = 0; return false; } p.acc = 'noct'; irA(p, q.fx + .5, q.fy + .5); return true; });
   const ronca = p => p.id % 5 === 0;
   G.animo.push((S, p) => { let n = S.museo > 0 ? 2 : 0; const l = cuenta(S, 'lavanderia'); if (l) n += Math.min(4, l * 60 / Math.max(1, S.res.length)); if (conF(S, 'noche') && p.hab && S.res.some(r => r !== p && r.hab === p.hab && ronca(r))) n -= 3; if (p.casado || p.amor) n += 4; if (p.disf) n += 3; return n; });
@@ -155,6 +158,14 @@
   // ---------- Vecinos con historia ----------
   function vecinos(S) { for (const r of S.res) { if (r.esp) continue; if (r.vec == null) { const L = VECINOS.map((_, i) => i).filter(i => VECINOS[i][2] == null || VECINOS[i][2] === (r.f ? 1 : 0)); r.vec = uno(S, L); } if (!r.conoce && r.sat > 66 && r.hab) { r.conoce = 1; if (!S.album.includes(r.vec)) { S.album.push(r.vec); S.nuevoVec = r.id; } } } }
 
+  // ---------- Lluvia: vacía el patio, riega el jardín y Reme lo cuenta ----------
+  const CHAPA = ['Llueve. Los de la excursión de ayer dicen que ya lo sabían por la rodilla.', 'Está cayendo una buena. Se ruega entrar las sillas, los geranios y a don Anselmo.', 'Lluvia. El huerto aplaude.', 'Hay charcos en la puerta. No son para saltar. Bueno, uno sí.', 'Quien haya tendido, que corra.'], NIEVA = ['Nieva. El muñeco del jardín ya tiene más visitas que algunos.', 'Copos. Reme reparte mantas y opiniones.'];
+  function tiempo(S) {
+    const c = M.clima(S); if (c.lluvia < .12) return; if (S.llovio !== S.mes) { S.llovio = S.mes; const L = c.nieve ? NIEVA : CHAPA; S.mega = L[Math.abs(S.mes * 7 + S.sem) % L.length]; }
+    for (const o of S.salas) if (o.t === 'patio' || o.t === 'huerto') for (const id of o.occ) { const p = id && quien(S, id); if (p && p.acc === 'ocio' && p.t > .3) p.t = .3; } for (const o of S.objs) if (o.agua != null && !S.M.den[S.M.N(o.x, o.y)]) o.agua = 100;
+  }
+  G.animo.push((S, p) => { const o = p.hab && S.salas.find(q => q.id === p.hab); return (o && o.est ? 2 : 0) + Math.min(3, S.salas.filter(q => q.est && q.t !== 'dorm').length); });
+
   // ---------- A cada paso ----------
   G.paso.push((S, dt) => {
     achaques(S, dt); viajes(S, dt); if (S.suceso) return; noche(S); fiestas(S); if (S.suceso) return;
@@ -162,7 +173,7 @@
     for (const p of S.res) if (p.disf && (p.disT -= dt) <= 0) p.disf = '';
     if (S.pique && hora(S) > 11 && hora(S) < 19 && libreDeLios(S)) return lanza(S, 'pique');
     if (S.asc.uso >= 100 && !S.asc.rota) { S.asc.rota = 1; aviso(S, 'El ascensor se ha parado. Hay que subir por las escaleras, y se oye.', 'mal'); }
-    if ((S.ticV += dt) > 2) { S.ticV = 0; vecinos(S); }
+    if ((S.ticV += dt) > 2) { S.ticV = 0; vecinos(S); tiempo(S); }
   });
 
   // ---------- Consejos ----------

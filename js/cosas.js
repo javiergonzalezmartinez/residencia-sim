@@ -50,6 +50,12 @@
     ['Portera de finca con secretos', 'Lo sabe todo del tercero izquierda. Y no va a decir más. Bueno, sí.', 1], ['Bailó con un ministro', 'El ministro pisaba. Está documentado.', 1], ['Primer semáforo de la comarca', 'Lo instaló y se quedó mirándolo hasta que cambió. Tres veces.'], ['Maestro churrero', 'Hacía la rueda sin mirar. También la cobraba sin mirar.', 0], ['Se presentó a alcalde', 'Sacó un voto. Sospecha de su mujer, que lo niega.', 0]
   ];
 
+  // ---------- Decoración de salas ----------
+  const PAREDES = { cal: ['Cal', '#fdfbf4'], crema: ['Crema', '#fbedcf'], albero: ['Albero', '#f7d68c'], melon: ['Melocotón', '#fbcfae'], teja: ['Teja', '#e8a88a'], rosa: ['Rosa', '#f8cfe0'], buga: ['Buganvilla', '#e793bb'], lila: ['Lila', '#ddcdf3'], cielo: ['Cielo', '#c3e2f6'], mar: ['Mar', '#9cc9de'], menta: ['Menta', '#cdeedd'], persiana: ['Persiana', '#a5cfb4'] };
+  const ZOCALOS = { azul: ['Azul', '#2f66bd'], verde: ['Verde', '#1b7a5e'], buga: ['Buganvilla', '#c2246c'], albero: ['Albero', '#d9931a'], turquesa: ['Turquesa', '#1f97a3'], granate: ['Granate', '#8a2f3f'], negro: ['Negro', '#33404a'], madera: ['Madera', '#a9713a'], nada: ['Sin zócalo', ''] };
+  const SUELOS = { roble: ['Roble', '#e8c79a', '#dfb983', 1], nogal: ['Nogal', '#a9764a', '#976339', 1], blanca: ['Tarima blanca', '#efe8dc', '#e2d8c8', 1], barro: ['Barro', '#d98f68', '#cc7f58', 2], ajedrez: ['Ajedrez', '#3d4650', '#f6f3ea', 2], damero: ['Damero azul', '#6f9fd8', '#f4f7fb', 2], agua: ['Verde agua', '#a9dccd', '#e6f5ef', 2], marmol: ['Mármol', '#f3f1ef', '#d9d5dc', 4], hidraulica: ['Hidráulica', '#f7eedd', '#2f66bd', 5], granada: ['Hidráulica roja', '#f7e6d6', '#b5344a', 5], moqueta: ['Moqueta roja', '#b8435a', '#a83850', 0], cesped: ['Césped falso', '#8cc65a', '#6fae45', 6] };
+  const CUADROS = { mezcla: 'Variados', marina: 'Marinas', flores: 'Flores', retrato: 'Retratos', gatos: 'Gatos', croqueta: 'La croqueta', plato: 'Platos', abanico: 'Abanicos', maceta: 'Macetas', reloj: 'Relojes', cartel: 'Carteles', nada: 'Pared limpia' };
+
   // ---------- Logros: la condición recibe la partida y el progreso guardado ----------
   const LOGROS = {
     primero: { n: 'Aquí se queda uno bien', d: 'Termina tu primer pueblo.', si: (S, a) => (a.prog || []).some(Boolean) },
@@ -71,6 +77,7 @@
     torneo: { n: 'Vitrina llena', d: 'Gana un torneo de cada tipo.', si: S => ['bingo', 'petanca', 'domino'].every(k => S.cuentas['t_' + k]) },
     dentadura: { n: 'Pillada por los pelos', d: 'Atrapa cinco dentaduras.', si: S => S.cuentas.dientes >= 5 },
     noche: { n: 'Nevera a salvo', d: 'Manda a la cama a diez paseantes nocturnos.', si: S => S.cuentas.noct >= 10 },
+    estilo: { n: 'Interiorista', d: 'Decora ocho salas a tu gusto en una partida.', si: S => S.salas.filter(o => o.est).length >= 8 },
     lleno: { n: 'No cabe un alfiler', d: 'Ten cuarenta residentes a la vez.', si: S => S.res.length >= 40 },
     rico: { n: 'Debajo del colchón', d: 'Junta 100.000 €.', si: S => S.caja >= 100000 },
     contento: { n: 'De aquí no me mueve nadie', d: 'Ánimo medio de 80 con quince residentes.', si: (S, a, M) => S.res.length >= 15 && M.satisfaccion(S) >= 80 },
@@ -87,6 +94,6 @@
     const d = new Date(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate())), dia = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - dia); const a = d.getUTCFullYear(), n = Math.ceil(((d - Date.UTC(a, 0, 1)) / 864e5 + 1) / 7); let x = (a * 53 + n) * 2654435761 >>> 0; const az = k => { x = Math.imul(x ^ x >>> 15, 2246822519) >>> 0; return (x >>> 11) % k; };
     const K = Object.keys(MODS), i = az(K.length); let j = az(K.length - 1); if (j >= i) j++; const mods = [K[i], K[j]], nivel = [1, 2, 3, 4, 5, 9][az(6)]; return { id: a + '-' + n, n, nivel: mods.includes('calor') ? Math.max(3, nivel) : nivel, mods, sem: x & 0xffffff }; // el calor pide climatizadores: desde el cuarto pueblo
   }
-  Object.assign(D, { DESTINOS, PERCANCES, FIESTAS, FIESTA_N, DISFRACES, FUNCION, BINGO, VECINOS, LOGROS, MODS, semana });
+  Object.assign(D, { PAREDES, ZOCALOS, SUELOS, CUADROS, DESTINOS, PERCANCES, FIESTAS, FIESTA_N, DISFRACES, FUNCION, BINGO, VECINOS, LOGROS, MODS, semana });
   if (typeof module !== 'undefined') module.exports = D;
 })();

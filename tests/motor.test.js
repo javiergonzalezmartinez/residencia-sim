@@ -75,7 +75,7 @@ test('los que asaltan la nevera vuelven a la cama con el turno de noche', () => 
 });
 
 test('la dentadura se atrapa y la urgencia pasa la primera', () => {
-  const S = jugar(9, 3, 5); S.final = ''; S.sigue = 1; S.suceso = ''; S.reto = null; const p = S.res.find(r => !r.ach && r.est !== 'fuera'); p.ach = { t: 'dentadura', diag: 0, fallos: 0 }; p.pac = 100; M.paso(S, .1); assert.equal(S.dent.length, 1); assert.ok(M.atrapar(S, S.dent[0].id)); assert.equal(p.ach.diag, 100); corre(S, 2); assert.equal(S.dent.length, 0);
+  const S = jugar(9, 3, 5); S.final = ''; S.sigue = 1; S.suceso = ''; S.reto = null; const p = S.res.find(r => !r.ach && r.est !== 'fuera'); p.ach = { t: 'dentadura', diag: 0, fallos: 0 }; p.pac = 100; M.paso(S, .1); assert.equal(S.dent.length, 1); assert.ok(M.atrapar(S, S.dent[0].id)); assert.equal(p.ach.diag, 100); corre(S, 2); assert.ok(S.dent.every(d => d.de !== p.id)); // puede haber otra suelta, pero no la suya
   const o = S.salas.find(q => D.SALAS[q.t].serv && q.t !== 'consulta'), { ponerCola, mayor } = M._; const L = [0, 1, 2].map(() => { const v = mayor(S, 'v'); S.vis.push(v); return v; }); o.cola.length = 0; ponerCola(S, L[0], o); ponerCola(S, L[1], o); L[2].urg = 1; ponerCola(S, L[2], o); assert.equal(o.cola[0], L[2].id);
 });
 
@@ -86,6 +86,14 @@ test('hay boda, amistades y vecinos que cuentan su historia', () => {
 test('el reto de la semana es el mismo toda la semana y cambia las reglas', () => {
   const a = D.semana(new Date(2027, 0, 4)), b = D.semana(new Date(2027, 0, 10)), c = D.semana(new Date(2027, 0, 11)); assert.deepEqual(a, b); assert.notEqual(a.id, c.id); assert.equal(D.semana(new Date(2026, 11, 31)).id, '2026-53'); for (let i = 0; i < 300; i++) { const R = D.semana(new Date(2027, 0, 4 + i * 7)); assert.ok(D.NIVELES[R.nivel] && R.mods.every(k => D.MODS[k]) && R.mods[0] !== R.mods[1]); }
   const S = M.nueva(3, 5, { mods: ['pobre', 'banco'], semana: 'x' }), N = M.nueva(3, 5); assert.ok(S.caja < N.caja); assert.match(M.credito(S, 5000), /banco/); const X = M.cargar(M.guardar(S)); assert.match(M.credito(X, 5000), /banco/); assert.equal(X.def.n, N.def.n);
+});
+
+test('el tiempo es estable, llueve en su época y la lluvia vacía el patio', () => {
+  const S = M.nueva('libre', 7); let mojados = 0, verano = 0; for (let m = 0; m < 240; m++) { S.mes = m; let l = 0; for (let f = 0; f < 1; f += .02) { S.t = M.DIA * f; const c = M.clima(S); assert.deepEqual(c, M.clima(S)); for (const k of ['lluvia', 'mojado', 'viento', 'arco']) assert.ok(c[k] >= 0 && c[k] <= 1, k); l = Math.max(l, c.lluvia); } if (l > .2) { mojados++; if ([5, 6, 7].includes(M.mesDe(S))) verano++; } } assert.ok(mojados > 40 && mojados < 100, 'llueve ' + mojados); assert.ok(verano < 12, 'verano ' + verano);
+});
+
+test('decorar cuesta, se guarda, sigue al reformar y sube el ánimo', () => {
+  const S = M.nueva(1, 3); S.caja = 1e4; pon(S, 'dorm', 'dorm', 'consulta'); const [a, b] = S.salas.filter(o => o.t === 'dorm'), c = S.caja, est = { p: 'rosa', s: 'nogal', c: 'gatos' }, n = M.precioEstilo(S, a.id, a.est, est); assert.equal(n, 60 + 40 + a.w * a.h * 7); assert.equal(M.decorar(S, a.id, est), ''); assert.equal(S.caja, c - n); assert.deepEqual(a.est, est); assert.equal(M.precioEstilo(S, a.id, a.est, est), 0); assert.equal(M.decorar(S, a.id, est, 1), ''); assert.deepEqual(b.est, est); assert.equal(M.decorar(S, 0, { z: 'madera' }), ''); const X = M.cargar(M.guardar(S)); assert.deepEqual(X.salas.find(o => o.id === a.id).est, est); assert.equal(X.pas.z, 'madera'); const q = { ...a }; M.demoler(S, 'sala', a.id, true); assert.equal(M.construir(S, 'sala', q), ''); assert.deepEqual(S.salas.at(-1).est, est); S.caja = 5; assert.match(M.decorar(S, b.id, { p: 'cal' }), /dinero/); M.estilo(S, b.id, {}); assert.equal(b.est, undefined);
 });
 
 test('en modo tranquilo no hay quiebra', () => { const S = M.nueva(1, 2, { tranq: 1 }); S.caja = -9e4; corre(S, 400); assert.equal(S.final, ''); assert.equal(M.estrellas(S), 1); });
