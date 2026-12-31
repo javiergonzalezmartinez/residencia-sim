@@ -20,9 +20,10 @@ const Musica = (() => {
   let frase = 0;
   function cuece() {
     if (!ac || ac.state !== 'running') return; if (!op.musica) { prox = ac.currentTime + .1; return; } if (prox < ac.currentTime) prox = ac.currentTime + .05;
-    const cor = fiesta ? .2 : tema === 'mapa' ? .27 : .31;
+    const cor = fiesta ? .2 : tema === 'calma' ? .52 : tema === 'mapa' ? .27 : .31;
     while (prox < ac.currentTime + .5) {
       const c = paso % 8, comp = Math.floor(paso / 8), a = AC[comp % 4], vuelta = Math.floor(comp / 4) % 6, melo = tema === 'mapa' || vuelta % 3 !== 0; if (c === 0 && comp % 4 === 0) frase = Math.floor(Math.random() * FR.length);
+      if (tema === 'calma') { if (c === 0) toca(a[0], prox, .4); if (c === 2 || c === 5) toca(a[1 + (c === 5 ? 1 : 0)], prox, .16); prox += cor; paso++; continue; }
       if (c === 0) toca(a[0], prox, .55); if (c === 4) toca(a[0] + 7, prox, .3); if (c % 2 || !melo) toca(a[1 + [0, 1, 2, 1][c >> 1]], prox + (c % 2 ? .012 : 0), .24);
       if (melo) { const F = FR[(frase + comp) % FR.length][c], calla = (paso * 7 + vuelta * 3) % 5 === 0; if (F >= 0 && !calla) { const n = ESC[Math.max(0, Math.min(7, F - (comp % 4 === 2 ? 1 : 0)))]; toca(n + (n % 12 === 8 && comp % 4 !== 3 ? -1 : 0), prox, .34); if (c === 7 && comp % 4 === 3) { toca(65, prox + cor * .33, .2); toca(64, prox + cor * .66, .26); } } }
       if (fiesta || vuelta >= 4) { if (c % 2) golpe(prox, .22, 1700, .07, mus); if (c === 6) golpe(prox + cor * .5, .13, 1900, .06, mus); }
