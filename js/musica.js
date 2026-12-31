@@ -33,6 +33,7 @@ const Musica = (() => {
   const S = {
     clic: () => nota(520, .04, 'triangle', .05), pon: () => { nota(180, .13, 'square', .05, 80); if (op.sonido) golpe(ac.currentTime + .05, .25, 500, .1, son); }, bien: () => { nota(660, .1); nota(880, .18, 'triangle', .08, 880, .09); }, mal: () => nota(230, .28, 'sawtooth', .035, 130), caja: () => { nota(988, .07); nota(1319, .22, 'triangle', .07, 1319, .07); },
     cura: () => [784, 988, 1175].forEach((q, i) => nota(q, .12, 'triangle', .045, q, i * .06)), boom: () => { if (!op.sonido) return; golpe(ac.currentTime, .9, 110, .5, son, .5); golpe(ac.currentTime, .4, 900, .25, son, .5); nota(90, .5, 'sawtooth', .12, 30); }, aviso: () => { nota(740, .14, 'sine', .08); nota(587, .24, 'sine', .08, 587, .15); }, paloma: () => { nota(420, .1, 'sine', .08, 300); if (op.sonido) for (let i = 0; i < 4; i++) golpe(ac.currentTime + i * .06, .12, 2400, .04, son); }, miau: () => nota(520, .32, 'sawtooth', .035, 760), cafe: () => { nota(500, .05, 'sine', .08, 900); nota(700, .07, 'sine', .07, 1200, .07); },
+    timbre: () => { nota(659, .16, 'sine', .07); nota(523, .3, 'sine', .07, 523, .17); },
     coge: () => nota(300, .12, 'sine', .09, 640), suelta: () => nota(600, .12, 'sine', .09, 260), estrella: i => nota([784, 988, 1319][i] || 784, .35, 'triangle', .1), triunfo: () => { [57, 60, 64, 69, 72, 76].forEach((n, i) => { if (op.sonido && ac) toca(n, ac.currentTime + i * .09, .7); }); }
   };
   document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => { }); });

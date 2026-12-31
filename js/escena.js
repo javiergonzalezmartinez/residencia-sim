@@ -37,13 +37,17 @@ const Escena = (() => {
 
     // gente, animales y vehículos
     const V = [], hora = M.hora(S), globos = [], h = (x, y, f, k) => { const [a, b] = D.iso(x, y); if (!fuera(a, b)) V.push({ k: k == null ? x + y : k, f: () => f(a, b) }); };
-    for (const p of [...S.res, ...S.vis, ...S.plant]) if (!(ui.llevar && ui.llevar.id === p.id)) h(p.x, p.y, (a, b) => gente(p, a, b, t, cerca, globos, sel), p.x + p.y + (p.est === 'usa' && p.sit ? .3 : 0) + (p.acc === 'duerme' ? .7 : 0));
+    for (const p of [...S.res, ...S.vis, ...S.plant, ...S.fam]) if (!(ui.llevar && ui.llevar.id === p.id) && p.est !== 'fuera') h(p.x, p.y, (a, b) => gente(p, a, b, t, cerca, globos, sel), p.x + p.y + (p.est === 'usa' && p.sit ? .3 : 0) + (p.acc === 'duerme' ? .7 : 0));
     if (S.visita) { const v = S.visita; h(v.x, v.y, (a, b) => { D.pega(g, D.persona({ k: 'i', quien: v.quien, dir: v.dir, look: {}, esp2: v.esp2 }, false, v.est === 'anda' ? Math.floor(v.paso) & 3 : 0), a, b); g.strokeStyle = '#f0b429'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, 14 + Math.sin(t / 200) * 2, 7 + Math.sin(t / 200), 0, 0, 7); g.stroke(); }); }
     if (S.gato) { const q = S.gato; h(q.x, q.y, (a, b) => D.pega(g, D.gato(q.est === 'anda' ? Math.floor(q.paso) & 3 : 0, q.dir, q.est !== 'anda'), a, b)); }
     for (const p of S.palomas) h(p.x, p.y, (a, b) => { const vu = p.vx != null; D.pega(g, D.paloma(vu ? 1 + (Math.floor(t / 90) & 1) : 0, p.dir || 1), a, b - (vu ? 26 : 0)); g.strokeStyle = '#f0b429'; g.lineWidth = 2; g.beginPath(); g.ellipse(a, b, 13, 6.5, 0, 0, 7); g.stroke(); });
     // autobús: llega, espera y se va
     const roto = S.reto && S.reto.t === 'excursion'; if ((S.bus > 4.9 || roto) && busFin >= 1) { busT = t; busFin = 0; }
     if (busFin < 1) { let q = (t - busT) / 6500; if (roto && q > .5) { q = .5; busT = t - 3250; } busFin = q; if (q < 1) { const e = q < .25 ? 1 - Math.pow(1 - q * 4, 2) : q < .75 ? 1 : 1 + Math.pow((q - .75) * 4, 2) * 1.8, px = M.parada(S).x - 2, bx = -7 + e * (px + 7), y = S.def.H - 1.7; h(bx, y, (a, b) => { D.pega(g, D.autobus(roto), a, b); if (roto) D.humo(g, a + 90, b + 30, t, true); }, bx + 3 + S.def.H); } }
+    if (M.conF(S, 'furgo') && M.cuenta(S, 'dia')) { // la furgoneta: aparcada, de ruta o volviendo
+      const c = S.cd, bx = M.parada(S).x + 2.4, e = c.T - c.t; let x = bx; if (c.est === 'ruta') { if (e < 1.5) x = bx + e * e * 9; else if (c.t < 1.5) x = bx - c.t * c.t * 11; else x = null; }
+      if (x != null) for (let j = 0; j < S.cd.vans; j++) h(x + j * 2.7, S.def.H - 1.65, (a, b) => D.pega(g, D.furgoneta(), a, b), x + j * 2.7 + 2 + S.def.H);
+    }
     V.sort((a, b) => a.k - b.k); let i = 0;
     for (const o of lista) { while (i < V.length && V[i].k < o.k) V[i++].f(); if (o.x > x0 - 170 && o.x < x1 + 170 && o.y > y0 - 130 && o.y < y1 + 130) { D.pega(g, o.s, o.x, o.y); if (o.sala && o.sala.cola.length) D.pega(g, D.cuentaCola(o.sala.cola.length), o.x, o.y - 24); } }
     while (i < V.length) V[i++].f();
@@ -54,6 +58,7 @@ const Escena = (() => {
       L.forEach((s, j) => { const c = M.punto(o, s), [a, b] = D.iso(c.x, c.y); if (fuera(a, b)) return; if (o.rota) return D.humo(g, a, b - 20, t + j * 400, true); if (o.uso > 74) D.humo(g, a + 12, b - 28, t, false); const p = o.occ[j] && M.quien(S, o.occ[j]), e = o.pocc[j] && M.quien(S, o.pocc[j]); if (cerca && p && p.est === 'usa' && e && e.est === 'usa') D.marcha(g, o.t, a, b, t); });
       if (o.rota) { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 58 + Math.sin(t / 200) * 3); D.pega(g, D.globo('obra'), a, b); }
     }
+    if (S.coc.olor > 0) for (const o of S.salas) if (o.t === 'cocina' || o.t === 'despensa') { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 26); D.humo(g, a, b, t, false, '#8fae3f'); }
     luces(hora, x0, y0, x1, y1);
     if (S.fiesta > 0) farolillos(t);
     if (S.levante > 0) { g.strokeStyle = '#fff9'; g.lineWidth = 1.6 / cam.z; g.beginPath(); for (let j = 0; j < 30; j++) { const a = x0 + ((j * 137 + t * .55) % (x1 - x0 + 200)) - 100, b = y0 + (j * 71 % 100) / 100 * (y1 - y0); g.moveTo(a, b); g.quadraticCurveTo(a + 30, b - 6, a + 64, b + 10); } g.stroke(); }
@@ -68,11 +73,12 @@ const Escena = (() => {
     if (o && p.acc === 'duerme') { // en la cama
       const s = M.mueblesDe(o).st[p.si], c = M.punto(o, [s[0], .34]), [x, y] = D.iso(c.x, c.y, 15); g.save(); g.beginPath(); g.rect(x - 14, y - 14, 28, 19); g.clip(); D.pega(g, D.persona({ ...p, dir: 1, esp2: 0, ach: null }, true, 0), x, y + 32); g.restore(); if (cerca) globos.push([x, y - 8, 'duerme']); return;
     }
-    if (o && !st) { sent = DEPIE[o.t] == null && o.t !== 'termas' || o.t === 'siesta'; alz = DEPIE[o.t] || 0; } if (o && st) sent = o.t === 'pers' || o.t === 'aula'; if (st && p.acc === 'descansa' && p.est === 'usa') sent = true;
+    if (o && !st) { sent = DEPIE[o.t] == null && o.t !== 'termas' || o.t === 'siesta' || o.t === 'bano'; alz = DEPIE[o.t] || 0; } if (o && st) sent = o.t === 'pers' || o.t === 'aula'; if (st && p.acc === 'descansa' && p.est === 'usa') sent = true;
     const paso = p.est === 'anda' || p.anda ? Math.floor(p.paso) & 3 : p.ach && p.ach.t === 'compas' && !sent ? Math.floor(t / 130) & 3 : 0, tem = p.ach && p.ach.t === 'frio' ? Math.sin(t / 22 + p.id) * .8 : 0, y = b - alz, spr = D.persona(p, sent, paso);
     if (o && o.t === 'termas' && !st) { g.save(); g.beginPath(); g.rect(a - 24, y - 110, 48, 96); g.clip(); D.pega(g, spr, a, y - 4); g.restore(); } else D.pega(g, spr, a + tem, y);
     if (sel && sel.id === p.id) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 13, 7, 0, 0, 7); g.stroke(); }
-    const alto = sent ? 34 : 41; if (p.bos) { globos.push([a, y - alto - 2 + Math.sin(t / 150) * 2, 'bosteza']); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
+    if (p.sosp) D.humo(g, a + 6, b - 24, t, false, '#8fae3f'); if (p.k === 'f') { const q = p.sosp ? 'bano' : p.tipo === 'hija' && p.acc === 'visita' && p.charla < 2 ? 'pregunta' : p.tipo === 'yerno' && p.pac < 9 ? 'reloj' : ''; if (p.sosp) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); } if (q && (cerca || p.sosp)) globos.push([a, y - (sent ? 36 : 42), q]); return; }
+    const alto = sent ? 34 : 41; if (p.bar > 0 && !st) { globos.push([a, y - alto - 2 + Math.sin(t / 120) * 2, 'bano']); g.strokeStyle = '#8fae3f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; } if (st && p.pregunta > 0) { p.pregunta -= .016; globos.push([a, y - 42, 'pregunta']); return; } if (p.bos) { globos.push([a, y - alto - 2 + Math.sin(t / 150) * 2, 'bosteza']); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
     if (p.ach && !st && cerca && p.acc !== 'servicio') D.aura(g, p, a, y, t, alto);
     let q = ''; if (!st) { if (p.falta) q = 'falta'; else if (p.pide && !p.atiende || p.atiende) q = 'cuida'; else if (p.sat < 36 && !p.ach) q = 'enfado'; else if (p.est === 'usa' && p.acc === 'come') q = 'come'; } else if (p.acc === 'descansa' && p.est === 'usa') q = 'cafe'; else if (['limpia', 'riega', 'arregla'].includes(p.acc) && p.est === 'usa') q = 'obra';
     if (q && (cerca || q === 'enfado')) globos.push([a - (p.ach && !st ? 14 : 0), y - alto - (p.ach && !st ? -4 : 1), q]);
@@ -88,7 +94,7 @@ const Escena = (() => {
   function efectos(dt) {
     for (const e of S.fx.splice(0)) { fx.push({ ...e, v: 0 }); if (e.c === 'boom') temblor = .7; if (['boom', 'cura', 'amor'].includes(e.c)) for (let i = 0; i < (e.c === 'boom' ? 26 : e.c === 'cura' ? 9 : 0); i++) fx.push({ x: e.x, y: e.y, v: 0, p: 1, a: Math.random() * 6.28, s: 20 + Math.random() * (e.c === 'boom' ? 90 : 38), c: e.c === 'boom' ? ['#e2402f', '#f0b429', '#4a4a50'][i % 3] : ['#f0b429', '#2aa56f', '#1f51a5', '#c2246c'][i % 4] }); }
     if (fx.length > 160) fx.splice(0, fx.length - 160); g.textAlign = 'center'; g.lineJoin = 'round';
-    for (const e of fx) { e.v += dt; const [a, b] = D.iso(e.x, e.y); if (e.p) { g.globalAlpha = Math.max(0, 1 - e.v / .9); D.elipse(g, a + Math.cos(e.a) * e.s * e.v, b - 24 + Math.sin(e.a) * e.s * e.v * .6 + e.v * e.v * 40 - e.v * 30, 2.6, 2.6, e.c); g.globalAlpha = 1; continue; } if (!e.tx) continue; const q = (e.c === 'boom' ? 30 : e.c === 'amor' ? 17 : 15) / Math.min(1.3, Math.max(.5, cam.z)); g.globalAlpha = Math.min(1, (1.8 - e.v) * 2); g.font = `800 ${q}px 'Baloo 2', 'Trebuchet MS', sans-serif`; g.lineWidth = q * .28; g.strokeStyle = '#fff'; const y = b - 44 - e.v * 26; g.strokeText(e.tx, a, y); g.fillStyle = COL[e.c] || '#142f27'; g.fillText(e.tx, a, y); g.globalAlpha = 1; }
+    for (const e of fx) { e.v += dt; const [a, b] = D.iso(e.x, e.y); if (e.p) { g.globalAlpha = Math.max(0, 1 - e.v / .9); D.elipse(g, a + Math.cos(e.a) * e.s * e.v, b - 24 + Math.sin(e.a) * e.s * e.v * .6 + e.v * e.v * 40 - e.v * 30, 2.6, 2.6, e.c); g.globalAlpha = 1; continue; } if (!e.tx) continue; const q = (e.c === 'boom' ? 30 : e.c === 'amor' ? 17 : 15) / Math.min(1.3, Math.max(.5, cam.z)); g.globalAlpha = Math.min(1, (1.8 - e.v) * 2); g.font = `800 ${q}px 'Baloo 2', 'Trebuchet MS', sans-serif`; g.lineWidth = q * .28; g.strokeStyle = '#fff'; const y = b - 44 - e.v * 26; g.strokeText(e.tx, a, y); g.fillStyle = e.c === 'amor' && e.tx.length > 2 ? '#1f51a5' : COL[e.c] || '#142f27'; g.fillText(e.tx, a, y); g.globalAlpha = 1; }
     fx = fx.filter(e => e.v < (e.p ? .9 : 1.8)); g.textAlign = 'left';
   }
 

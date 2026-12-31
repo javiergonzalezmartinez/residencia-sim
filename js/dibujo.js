@@ -79,7 +79,7 @@ const Dibujo = (() => {
   const rotulo = t => { const n = SALAS[t].n; return sprite('r' + t, -50, -14, 50, 3, g => { g.font = fuentePlaca; const w = Math.min(90, g.measureText(n).width + 10); placa(g, -w / 2, -12, w, 13, 3, '#1f51a5'); placa(g, -w / 2 + 1.2, -10.8, w - 2.4, 10.6, 2, '#fff'); g.fillStyle = '#1f51a5'; g.textAlign = 'center'; g.fillText(n, 0, -2.6); }, 4); };
 
   // ---------- Suelo ----------
-  const SUELO = { dorm: ['#e8c79a', '#e2be8d', 1], comedor: ['#e39a78', '#f0d9b8', 2], cocina: ['#f3f5f3', '#dfe7e6', 2], salon: ['#8fd0bd', '#86c8b4', 0], bano: ['#a8d5ea', '#d8eef7', 2], pers: ['#f0dcae', '#ead4a2', 0], dia: ['#f8dc8f', '#f4d47e', 0], patio: ['#ecc873', '#e6bf66', 3], consulta: ['#dff3ec', '#d2ebe2', 0], camilla: ['#e9b7c6', '#e3a9bb', 1], siesta: ['#c5d3f2', '#b9c9ee', 0], gim: ['#b9d3f3', '#aecbee', 2], croq: ['#f5d9a0', '#eecb86', 2], pelu: ['#f7d3e2', '#f2c3d6', 2], termas: ['#bfe6ea', '#e6f5f2', 2], tablao: ['#c9835a', '#bf784f', 1], nietos: ['#fbe3b3', '#f6d99f', 0], gafas: ['#d4ecd9', '#c5e4cc', 2], radio: ['#d8c6ea', '#cdb8e4', 0], refran: ['#e1d3f3', '#d3c1ec', 2], taller: ['#cdd6da', '#c0cbd0', 0], aula: ['#e8c79a', '#dfb983', 1] };
+  const SUELO = { dorm: ['#e8c79a', '#e2be8d', 1], comedor: ['#e39a78', '#f0d9b8', 2], cocina: ['#f3f5f3', '#dfe7e6', 2], salon: ['#8fd0bd', '#86c8b4', 0], bano: ['#a8d5ea', '#d8eef7', 2], despensa: ['#e3edf2', '#cddde5', 2], visitas: ['#f6cdb6', '#f0c0a6', 0], pers: ['#f0dcae', '#ead4a2', 0], dia: ['#f8dc8f', '#f4d47e', 0], patio: ['#ecc873', '#e6bf66', 3], consulta: ['#dff3ec', '#d2ebe2', 0], camilla: ['#e9b7c6', '#e3a9bb', 1], siesta: ['#c5d3f2', '#b9c9ee', 0], gim: ['#b9d3f3', '#aecbee', 2], croq: ['#f5d9a0', '#eecb86', 2], pelu: ['#f7d3e2', '#f2c3d6', 2], termas: ['#bfe6ea', '#e6f5f2', 2], tablao: ['#c9835a', '#bf784f', 1], nietos: ['#fbe3b3', '#f6d99f', 0], gafas: ['#d4ecd9', '#c5e4cc', 2], radio: ['#d8c6ea', '#cdb8e4', 0], refran: ['#e1d3f3', '#d3c1ec', 2], taller: ['#cdd6da', '#c0cbd0', 0], aula: ['#e8c79a', '#dfb983', 1] };
   const M0 = 9;
   const PAIS = ['vina', 'rio', 'olivo', 'mar', 'casas', 'girasol', 'pino', 'cabo'];
   const mundo = S => { const { W, H } = S.def; return { x0: -(H + 2 * M0) * TW, y0: -2 * M0 * TH, w: (W + H + 4 * M0) * TW, h: (W + H + 4 * M0) * TH }; };
@@ -162,7 +162,7 @@ const Dibujo = (() => {
 
   // ---------- Personas ----------
   const PIEL = ['#f5cfae', '#eab98f', '#d29a6c', '#a9714a'], ROPA = ['#c2246c', '#2f66bd', '#1b7a5e', '#8a5bb5', '#d9793a', '#4d8f9e', '#b5443c', '#6c7a3a'], CANA = ['#f2f2f0', '#dcdcda', '#c9ccd0', '#efe6d6'], PELOS = ['#3a2a22', '#6b4a2f', '#a9713a', '#1f1f24', '#8c3b2a'];
-  const UNI = { aux: '#2aa596', san: '#ffffff', art: '#f0b429', coc: '#ffffff', man: '#4a6fb5' };
+  const UNI = { aux: '#2aa596', san: '#ffffff', art: '#f0b429', coc: '#ffffff', man: '#4a6fb5', con: '#c2553b' };
   // Aspecto de los personajes con nombre propio
   const VIP = {
     reme: { piel: PIEL[0], pelo: '#b79ad6', corte: 'rizo', ropa: '#c2246c', gafas: '#e2402f', falda: 1 },
@@ -175,12 +175,16 @@ const Dibujo = (() => {
     compas: { piel: PIEL[2], pelo: '#c9ccd0', corte: 'melena', ropa: '#1f1f24', gorro: 'cordobes', panuelo: '#e2402f' },
     bombilla: { piel: PIEL[0], pelo: '#ffffff', corte: 'loco', ropa: '#d9793a', gafas: '#33454d', bigote: '#ffffff', mano: 'bombilla' },
     tiza: { piel: PIEL[0], pelo: '#c9ccd0', corte: 'mono', ropa: '#1b7a5e', falda: 1, gafas: '#7a4f2c', mano: 'regla' },
-    tabarra: { piel: PIEL[1], pelo: '#8d8d95', corte: 'rizo', ropa: '#2b2b33', falda: 1, mano: 'bolso', ceno: 1 }
+    tabarra: { piel: PIEL[1], pelo: '#8d8d95', corte: 'rizo', ropa: '#2b2b33', falda: 1, mano: 'bolso', ceno: 1 },
+    parentela: { piel: PIEL[0], pelo: '#dcdcda', corte: 'mono', ropa: '#4d8f9e', falda: 1, gafas: '#b5443c', mano: 'carpeta' },
+    puchero: { piel: PIEL[1], pelo: '#c9ccd0', corte: 'corto', ropa: '#ffffff', gorro: 'chef', bigote: '#c9ccd0', panuelo: '#1b7a5e' },
+    rotonda: { piel: PIEL[2], pelo: '#c9ccd0', corte: 'corto', ropa: '#1f51a5', gorro: 'visera', gafas: '#1f1f24' },
+    hija: { piel: PIEL[0], pelo: '#8c3b2a', corte: 'melena', ropa: '#8a5bb5', falda: 1, mano: 'bolso' }
   };
   const gafasEn = (g, y, c) => { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.arc(.2, y, 2.4, 0, 7); g.moveTo(7.4, y); g.arc(5, y, 2.4, 0, 7); g.stroke(); };
   function pintaPersona(g, o) {
     const { corte, falda, puesto, sent, paso, esp, ach } = o, ayuda = ach === 'compas' ? '' : o.ayuda, mayor = !puesto, alt = mayor ? 0 : 3, bal = sent ? 0 : [0, 1, 0, -1][paso], y0 = sent ? -5 : 0, r = (...a) => placa(g, ...a);
-    const piel = ach === 'frio' ? '#c4d3e6' : o.piel, pelo = o.pelo, ropa = ach === 'compas' ? '#d8283b' : o.ropa, pan = mayor ? '#5a6672' : puesto === 'man' ? '#37548c' : '#44545c';
+    const piel = ach === 'frio' ? '#c4d3e6' : o.mareo ? '#c3d69a' : o.piel, pelo = o.pelo, ropa = ach === 'compas' ? '#d8283b' : o.ropa, pan = mayor ? '#5a6672' : puesto === 'man' ? '#37548c' : '#44545c';
     elipse(g, 0, 0, 9, 4.5, '#0003');
     if (o.capa) poli(g, [[-9, -24], [6, -24], [2, -2], [-12, -2]], o.capa);
     if (sent) { r(-1, -9, 9, 5, 2, pan); r(4, -8, 4, 8, 2, pan); if (ach === 'rodilla') elipse(g, 6, -7, 3.4, 3.2, '#e2402f'); }
@@ -196,6 +200,7 @@ const Dibujo = (() => {
       if (ach === 'compas') [[-4, -10], [2, -11], [-1, -6], [4, -6], [-4, -2], [2, -1]].forEach(([a, b]) => elipse(g, a, cy + b, 1.2, 1.2, '#fff'));
       if (puesto) { if (puesto === 'man') { r(-5, cy - 8, 10, 9, 2, '#37548c'); r(-5, cy - 13, 2, 6, 1, '#37548c'); r(3, cy - 13, 2, 6, 1, '#37548c'); } else r(-7, cy - 2, 14, 3, 2, tono(puesto === 'coc' || puesto === 'san' ? '#dfe7ea' : ropa, .9)); if (!esp) { if (puesto === 'san') { r(1.5, cy - 10, 1.6, 5, 0, '#1b7a5e'); r(-.2, cy - 8.3, 5, 1.6, 0, '#1b7a5e'); } else if (puesto === 'aux') r(1.5, cy - 9, 3.5, 4, 0, '#fff'); } }
       else if (!esp && !o.rayas && ach !== 'compas') linea(g, '#ffffff99', 1, [0, cy - 13], [0, cy]);
+      if (o.corbata && !esp) poli(g, [[1, cy - 13], [4, cy - 13], [4.4, cy - 4], [2.5, cy - 1], [.6, cy - 4]], '#b5443c'); if (o.mochila) { r(-11, cy - 13, 6, 11, 2.5, '#f0b429'); }
       if (o.banda && !esp) poli(g, [[-7, cy - 12], [-4, cy - 14], [7, cy - 2], [5, cy + 1]], '#f0b429');
       const ba = tono(ropa, .88), alza = ach === 'compas' && !sent;
       if (alza) { linea(g, ba, 4, [-6, cy - 11], [-11, cy - 19 + bal * 2]); elipse(g, -11, cy - 21 + bal * 2, 2.4, 2.4, piel); linea(g, ba, 4, [6, cy - 11], [12, cy - 20 - bal * 2]); elipse(g, 12, cy - 22 - bal * 2, 2.4, 2.4, piel); }
@@ -208,7 +213,7 @@ const Dibujo = (() => {
       if (ach === 'siesta') { linea(g, '#2a2a30', 1.2, [-1.6, oj + .6], [1.6, oj + .6]); linea(g, '#2a2a30', 1.2, [3.6, oj + .6], [6.4, oj + .6]); elipse(g, 2.8, oj + 4.4, 1.6, 1.9, '#7a3b32'); }
       else {
         elipse(g, .2, oj + .4, .95, 1.25, '#2a2a30'); elipse(g, 5, oj + .4, .95, 1.25, '#2a2a30');
-        if (ach === 'frio') { linea(g, '#5a78a8', 1.1, [1, oj + 4.4], [2.2, oj + 3.6], [3.4, oj + 4.6], [4.6, oj + 3.7]); } else if (ach === 'batalla' || ach === 'refran') elipse(g, 2.6, oj + 4.1, 2, 1.7, '#7a3b32');
+        if (ach === 'frio') { linea(g, '#5a78a8', 1.1, [1, oj + 4.4], [2.2, oj + 3.6], [3.4, oj + 4.6], [4.6, oj + 3.7]); } else if (ach === 'batalla' || ach === 'refran') elipse(g, 2.6, oj + 4.1, 2, 1.7, '#7a3b32'); else if (o.mareo) linea(g, '#6d7f3a', 1.2, [.4, oj + 4.2], [1.8, oj + 3.3], [3.2, oj + 4.4], [4.8, oj + 3.4]);
         else { g.strokeStyle = '#7a3b32'; g.lineWidth = 1; g.beginPath(); if (o.ceno || ach) g.arc(2.6, oj + 5.6, 2, 3.5, 5.9); else g.arc(2.6, oj + 2.6, 2, .3, 2.7); g.stroke(); }
       }
       elipse(g, -1.5, oj + 3.4, 1.5, 1, '#e8857a88'); elipse(g, 6, oj + 3.4, 1.3, 1, '#e8857a88');
@@ -238,6 +243,9 @@ const Dibujo = (() => {
     if (o.gorro === 'capitan') { r(-9, hy - 9.5, 18, 5, 2, '#1f2a44'); elipse(g, 0, hy - 11, 10, 4.4, '#fff'); r(-1, hy - 7, 11, 2.4, 1, '#111827'); elipse(g, 3, hy - 9.5, 1.5, 1.5, AL); }
     if (o.gorro === 'cordobes') { elipse(g, 0, hy - 6, 13, 3.6, '#1f1f24'); r(-7, hy - 14, 14, 8, 2, '#2b2b33'); r(-7, hy - 8.500, 14, 2, 0, '#5b5b66'); }
     if (o.gorro === 'chistera') { elipse(g, 0, hy - 6, 11, 3.2, '#3a1f2a'); r(-6.5, hy - 19, 13, 13, 1.5, '#4d2a38'); r(-6.5, hy - 9, 13, 2.6, 0, AL); if (!esp) { g.strokeStyle = AL; g.lineWidth = 1; g.beginPath(); g.arc(5, hy + .4, 2.8, 0, 7); g.stroke(); } }
+    if (o.gorro === 'chef') { r(-6, hy - 14, 12, 8, 3, '#fff'); elipse(g, -4, hy - 14, 4, 3.5, '#fff'); elipse(g, 1, hy - 16, 4.5, 4, '#fff'); elipse(g, 5, hy - 13.5, 3.5, 3, '#f0f3f3'); }
+    if (o.gorro === 'visera' || puesto === 'con') { g.fillStyle = puesto === 'con' ? '#33454d' : '#1f2a44'; g.beginPath(); g.arc(-.5, hy - 2.5, 8.8, Math.PI, 0); g.fill(); r(-9, hy - 5.5, 17.5, 3.4, 1.4, puesto === 'con' ? '#22313a' : '#111827'); if (!esp) { r(0, hy - 4, 11.5, 2.4, 1.2, '#111827'); elipse(g, 2.6, hy - 6.6, 1.7, 1.5, '#f0b429'); } }
+    if (o.gorro === 'nieto') { g.fillStyle = '#1f8fc0'; g.beginPath(); g.arc(-.5, hy - 2.5, 8.8, Math.PI, 0); g.fill(); r(-13, hy - 4.4, 12, 2.6, 1.2, '#16698f'); }
     if (o.panuelo) { r(-6, hy + 6.5, 12, 4, 2, o.panuelo); [-3, 1, 4].forEach(a => elipse(g, a, hy + 8.4, .8, .8, '#fff')); }
     if (puesto === 'coc') { r(-6, hy - 14, 12, 8, 3, '#fff'); elipse(g, -4, hy - 14, 4, 3.5, '#fff'); elipse(g, 1, hy - 15.5, 4.5, 4, '#fff'); elipse(g, 5, hy - 13.5, 3.5, 3, '#f0f3f3'); }
     if (puesto === 'man') { g.fillStyle = '#e2402f'; g.beginPath(); g.arc(-.5, hy - 2.5, 8.8, Math.PI, 0); g.fill(); r(-1, hy - 4.5, 12, 2.6, 1.2, '#b8301f'); }
@@ -246,17 +254,19 @@ const Dibujo = (() => {
     const m = o.mano; if (m && !sent) {
       if (m === 'carpeta') { r(5, cy - 11, 9, 12, 1, '#a9713a'); r(6, cy - 9.5, 7, 9.5, 0, '#fff'); linea(g, '#9aa5aa', .8, [7, cy - 7], [12, cy - 7]); linea(g, '#9aa5aa', .8, [7, cy - 5], [12, cy - 5]); linea(g, '#e2402f', 1, [7, cy - 3], [10, cy - 3]); }
       if (m === 'regadera') { r(7, cy - 6, 8, 7, 1.5, '#7cc6e0'); linea(g, '#5aa7c4', 2, [15, cy - 1], [19, cy - 6]); }
+      if (m === 'tuper' || m === 'tuper2') { r(-3, cy - 7, 15, 7.5, 1.6, m === 'tuper2' ? '#b9cf6a' : '#bfe6f2'); r(-4, cy - 9, 17, 3, 1.2, m === 'tuper2' ? '#7a8f35' : '#e2402f'); }
+      if (m === 'reloj') { linea(g, piel, 3.6, [6, cy - 9], [10, cy - 13]); elipse(g, 10.5, cy - 14, 3, 3, '#33454d'); elipse(g, 10.5, cy - 14, 1.9, 1.9, '#fff'); }
       if (m === 'bombilla') { elipse(g, 11, cy - 9, 4.2, 4.4, '#ffe97a'); r(9.4, cy - 6, 3.2, 3.6, .6, '#8b989f'); }
       if (m === 'regla') linea(g, '#e9b93f', 2.6, [8, cy - 3], [15, cy - 18]); if (m === 'bolso') { r(5, cy - 3, 9, 7.5, 1.5, '#5a2333'); g.strokeStyle = '#5a2333'; g.lineWidth = 1.3; g.beginPath(); g.arc(9.5, cy - 3, 3, Math.PI, 0); g.stroke(); elipse(g, 9.5, cy - 1, 1, 1, AL); }
     }
   }
   const nivelPelo = p => p.pac > 66 ? 1 : p.pac > 33 ? 2 : 3;
   function persona(p, sent, paso) {
-    const l = p.look, st = p.k === 's', v = p.k === 'i' ? p.quien : p.esp, a = !st && p.ach ? p.ach.t : '', esp = p.esp2 && !sent, np = a === 'cardado' ? nivelPelo(p) : 0, sem = a === 'cardado' ? p.id % 4 : 0;
-    const k = `h${v || ''}${st ? p.p : p.f ? 'f' : 'm'}${l.pelo || ''}${l.tono || 0}${st ? l.color : (l.ropa || 0) + (l.gafas ? 'g' : '') + (l.ayuda || '')}${a}${np}${sem}${sent ? 's' : paso}${esp ? 'e' : ''}${p.dir < 0 ? 'i' : ''}`, doble = v === 'gemelas';
+    const l = p.look, st = p.k === 's', fa = p.k === 'f' ? p.tipo + (p.tipo === 'prima' ? p.sosp ? 'm' : p.dado ? 'x' : '' : '') : '', v = p.k === 'i' ? p.quien : p.esp, a = !st && p.ach ? p.ach.t : '', mar = !st && p.bar > 0 ? 1 : 0, nino = p.tipo === 'nieto', esp = p.esp2 && !sent, np = a === 'cardado' ? nivelPelo(p) : 0, sem = a === 'cardado' ? p.id % 4 : 0;
+    const k = `h${v || ''}${fa}${fa ? l.color : ''}${mar}${st ? p.p : p.f ? 'f' : 'm'}${l.pelo || ''}${l.tono || 0}${st ? l.color : (l.ropa || 0) + (l.gafas ? 'g' : '') + (l.ayuda || '')}${a}${np}${sem}${sent ? 's' : paso}${esp ? 'e' : ''}${p.dir < 0 ? 'i' : ''}`, doble = v === 'gemelas';
     return sprite(k, doble ? -30 : -21, a === 'cardado' ? -92 : -56, doble ? 30 : 21, 7, g => {
-      if (p.dir < 0) g.scale(-1, 1);
-      const o = st ? { piel: PIEL[l.tono], pelo: PELOS[l.color], corte: l.pelo, ropa: UNI[p.p], puesto: p.p } : v ? { ...VIP[v] } : { piel: PIEL[l.tono], pelo: CANA[(l.tono + l.ropa) % 4], corte: l.pelo, ropa: ROPA[l.ropa], gafas: l.gafas, ayuda: l.ayuda, falda: p.f }; Object.assign(o, { sent, paso, esp, ach: a, nivelPelo: np, sem });
+      if (p.dir < 0) g.scale(-1, 1); if (nino) g.scale(.74, .74);
+      const o = fa ? { piel: PIEL[l.tono], pelo: PELOS[l.color], corte: l.pelo, ropa: ROPA[l.ropa], falda: p.f && !nino, ...({ hija: { mano: 'bolso' }, yerno: { corbata: 1, ropa: '#dfe9f5', mano: 'reloj' }, prima: { mano: p.sosp ? 'tuper2' : p.dado ? '' : 'tuper' }, nieto: { gorro: 'nieto', mochila: 1, corte: 'corto' }, recoge: { mano: 'bolso', gafas: '#33454d' } }[p.tipo]) } : st ? { piel: PIEL[l.tono], pelo: PELOS[l.color], corte: l.pelo, ropa: UNI[p.p], puesto: p.p } : v ? { ...VIP[v] } : { piel: PIEL[l.tono], pelo: CANA[(l.tono + l.ropa) % 4], corte: l.pelo, ropa: ROPA[l.ropa], gafas: l.gafas, ayuda: l.ayuda, falda: p.f }; Object.assign(o, { sent, paso, esp, ach: a, nivelPelo: np, sem, mareo: mar });
       if (doble) { g.save(); g.translate(-9, -1); pintaPersona(g, o); g.restore(); g.save(); g.translate(9, 1); pintaPersona(g, { ...o, ropa: '#c98ad0' }); g.restore(); } else pintaPersona(g, o);
     }, 2.5);
   }
@@ -287,7 +297,7 @@ const Dibujo = (() => {
     else if (t === 'refran') { g.fillStyle = '#8a5bb5'; g.font = "800 15px 'Baloo 2', sans-serif"; ['«', '»', '…', '¡'].forEach((n, i) => { const q = (c * .9 + i / 4) % 1; g.globalAlpha = 1 - q * .7; g.fillText(n, x - 14 + i * 8 - q * 18, y - 32 - q * 22); }); g.globalAlpha = 1; }
     else { const q = Math.floor(c * 2.5) % 4; g.fillStyle = '#142f27'; for (let i = 0; i < 3; i++) if (i < q) elipse(g, x - 6 + i * 6, y - 46, 2, 2, '#1b7a5e'); }
   }
-  function humo(g, x, y, ms, fuerte) { const c = ms / 1000, n = fuerte ? 9 : 4; for (let i = 0; i < n; i++) { const q = (c * .45 + i / n) % 1; g.globalAlpha = .6 * (1 - q); elipse(g, x + Math.sin(c + i * 2) * 8 + (i % 3 - 1) * 9, y - q * 52, 5 + q * 11, 4 + q * 9, fuerte ? '#4a4a50' : '#9a9aa2'); } g.globalAlpha = 1; if (fuerte && Math.sin(c * 9) > .5) { g.fillStyle = '#ffb347'; g.font = '800 16px sans-serif'; g.fillText('✶', x - 8 + Math.sin(c * 31) * 14, y + 4); } }
+  function humo(g, x, y, ms, fuerte, col) { const c = ms / 1000, n = fuerte ? 9 : 4; for (let i = 0; i < n; i++) { const q = (c * .45 + i / n) % 1; g.globalAlpha = .6 * (1 - q); elipse(g, x + Math.sin(c + i * 2) * 8 + (i % 3 - 1) * 9, y - q * 52, 5 + q * 11, 4 + q * 9, col || (fuerte ? '#4a4a50' : '#9a9aa2')); } g.globalAlpha = 1; if (fuerte && Math.sin(c * 9) > .5) { g.fillStyle = '#ffb347'; g.font = '800 16px sans-serif'; g.fillText('✶', x - 8 + Math.sin(c * 31) * 14, y + 4); } }
   const gato = (paso, dir, sent) => sprite('gato' + paso + dir + sent, -20, -24, 20, 5, g => { if (dir < 0) g.scale(-1, 1); const c = '#e08a3c', o = '#c06d25', b = [0, 1.5, 0, -1.5][paso]; elipse(g, 0, 0, 11, 3.5, '#0002'); if (sent) { elipse(g, -2, -6, 7, 7, c); linea(g, o, 3.5, [-8, -2], [-13, -4], [-11, -9]); } else { [-7, -4, 3, 6].forEach((q, i) => placa(g, q + (i % 2 ? b : -b), -6, 2.4, 6, 1, o)); placa(g, -9, -12, 18, 8, 4, c); [-5, -1, 3].forEach(q => placa(g, q, -12, 1.8, 5, .8, o)); linea(g, c, 3.2, [-8, -9], [-14, -14], [-13, -21]); } const hx = sent ? 2 : 9, hy = sent ? -14 : -14; poli(g, [[hx - 5, hy - 2], [hx - 4, hy - 9], [hx, hy - 4]], c); poli(g, [[hx + 1, hy - 4], [hx + 5, hy - 9], [hx + 6, hy - 2]], c); elipse(g, hx, hy, 6, 5, c); elipse(g, hx + 1, hy - .5, .9, 1.2, '#222'); elipse(g, hx + 4, hy - .5, .9, 1.2, '#222'); elipse(g, hx + 2.8, hy + 1.6, 1, .7, '#f7b2b2'); }, 3);
   const paloma = (vuela, dir) => sprite('pal' + vuela + dir, -16, -22, 16, 5, g => { if (dir < 0) g.scale(-1, 1); const c = '#9aa7b8', o = '#7d8a9d'; elipse(g, 0, 0, 8, 3, '#0002'); const y = vuela ? -9 : -5; linea(g, '#e27a5a', 1.4, [-1, y + 3], [-1, vuela ? y + 5 : 0]); linea(g, '#e27a5a', 1.4, [2, y + 3], [2, vuela ? y + 5 : 0]); elipse(g, 0, y, 7.5, 5, c); poli(g, [[-6, y - 1], [-14, y + 1], [-6, y + 3]], o); if (vuela === 1) poli(g, [[-3, y - 2], [3, y - 2], [-4, y - 12]], o); else if (vuela === 2) poli(g, [[-3, y], [3, y], [-5, y + 8]], o); else elipse(g, -1, y - .5, 5, 3, o); elipse(g, 6, y - 6, 3.6, 3.4, '#6f8f9e'); elipse(g, 7.200, y - 6.500, .9, .9, '#111'); poli(g, [[9, y - 6], [12.5, y - 5], [9, y - 4.2]], '#f0b429'); }, 3);
 
@@ -299,13 +309,19 @@ const Dibujo = (() => {
     enfado(g) { linea(g, '#c2246c', 2.2, [-4, -4], [4, 4]); linea(g, '#c2246c', 2.2, [4, -4], [-4, 4]); },
     cafe(g) { placa(g, -4, -2, 7, 6, 1, '#7a4f2c'); g.strokeStyle = '#7a4f2c'; g.lineWidth = 1.4; g.beginPath(); g.arc(4, 1, 2, -1.5, 1.5); g.moveTo(-2, -4); g.lineTo(-2, -6); g.moveTo(1, -4); g.lineTo(1, -6); g.stroke(); },
     obra(g) { linea(g, '#33454d', 2.4, [-4, 5], [3, -2]); elipse(g, 3.500, -3, 3.4, 3.4, '#33454d'); elipse(g, 5, -4.600, 2, 2, '#fff'); },
+    bano(g) { placa(g, -5, -5, 9, 10, 4, '#fff'); g.strokeStyle = '#6d7f3a'; g.lineWidth = 1.4; g.stroke(); elipse(g, -.5, 0, 2, 2.6, '#c9a26b'); placa(g, 3, 0, 4, 6, .6, '#e9f0da'); g.stroke(); },
+    pregunta(g) { g.fillStyle = '#1f51a5'; g.font = "800 15px 'Baloo 2', sans-serif"; g.fillText('¿?', -8, 5.5, 16); },
+    reloj(g) { elipse(g, 0, 0, 6, 6, '#33454d'); elipse(g, 0, 0, 4.4, 4.4, '#fff'); linea(g, '#33454d', 1.2, [0, 0], [0, -3]); linea(g, '#33454d', 1.2, [0, 0], [2.2, 1]); },
     falta(g) { g.fillStyle = '#c2246c'; g.font = "800 15px 'Baloo 2', sans-serif"; g.fillText('?', -4, 5.500); },
     bosteza(g) { elipse(g, 0, 0, 6, 6, '#f5cfae'); elipse(g, 0, 2, 2.6, 3, '#7a3b32'); linea(g, '#333', 1.2, [-4, -2], [-1.5, -2]); linea(g, '#333', 1.2, [1.5, -2], [4, -2]); }
   };
   const globo = t => sprite('b' + t, -12, -22, 12, 4, g => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-10, -21, 20, 18, 7); g.moveTo(-3, -4); g.lineTo(0, 2); g.lineTo(3, -4); g.fill(); g.strokeStyle = '#142f2733'; g.lineWidth = 1; g.stroke(); g.translate(0, -12); ICO[t](g); });
   const cuentaCola = n => sprite('q' + n, -12, -12, 12, 12, g => { elipse(g, 0, 0, 10, 10, n > 4 ? '#c2246c' : '#f0b429'); g.fillStyle = n > 4 ? '#fff' : '#142f27'; g.textAlign = 'center'; g.font = "800 13px 'Baloo 2', sans-serif"; g.fillText(n, 0, 4.8); });
   const mancha = v => sprite('g' + v, -14, -8, 14, 8, g => { if (v === 0) { elipse(g, 0, 0, 10, 4.5, '#9b7b4a77'); elipse(g, 5, 2, 5, 2, '#9b7b4a77'); } else if (v === 1) [[-6, 0], [0, -2], [5, 2]].forEach(([a, b]) => elipse(g, a, b, 2.6, 1.6, '#6b553599')); else if (v === 2) { poli(g, [[-6, -1], [0, -4], [3, 0], [-3, 3]], '#fff'); poli(g, [[2, 1], [7, -1], [8, 3], [4, 4]], '#ffe9a8'); } else [[-7, 1], [-2, -2], [3, 2], [7, -1], [0, 3]].forEach(([a, b], i) => elipse(g, a, b, 1.8, 1.2, i % 2 ? '#c97f1e' : '#e0a93f')); });
-  const autobus = roto => sprite('bus' + (roto ? 1 : 0), -40, -60, 170, 100, g => { caja(g, 0, 0, 5, 3.2, 1.1, 30, '#ffffff'); caja(g, 0, 0, 12, 3.21, 1.11, 5, '#c2246c'); poli(g, [iso(.25, 1.11, 20), iso(2.9, 1.11, 20), iso(2.9, 1.11, 31), iso(.25, 1.11, 31)], '#9fd6ea'); [.85, 1.5, 2.2].forEach(q => poli(g, [iso(q, 1.11, 20), iso(q + .07, 1.11, 20), iso(q + .07, 1.11, 31), iso(q, 1.11, 31)], '#fff')); poli(g, [iso(3.21, .12, 18), iso(3.21, 1, 18), iso(3.21, 1, 32), iso(3.21, .12, 32)], '#bfe6f2'); [.7, 2.5].forEach(a => { const [x, y] = iso(a, 1.11, 5); elipse(g, x, y, 6, 6.5, '#2a2a30'); elipse(g, x, y, 2.5, 2.8, '#cfd8dc'); }); });
+  const franja = (g, w, d, z, h, c) => { poli(g, [iso(0, d, z), iso(w, d, z), iso(w, d, z + h), iso(0, d, z + h)], c); poli(g, [iso(w, 0, z), iso(w, d, z), iso(w, d, z + h), iso(w, 0, z + h)], tono(c, .85)); };
+  const autobus = roto => sprite('bus' + (roto ? 1 : 0), -40, -60, 170, 100, g => { caja(g, 0, 0, 5, 3.2, 1.1, 30, '#ffffff'); franja(g, 3.2, 1.1, 12, 5, '#c2246c'); poli(g, [iso(.25, 1.11, 20), iso(2.9, 1.11, 20), iso(2.9, 1.11, 31), iso(.25, 1.11, 31)], '#9fd6ea'); [.85, 1.5, 2.2].forEach(q => poli(g, [iso(q, 1.11, 20), iso(q + .07, 1.11, 20), iso(q + .07, 1.11, 31), iso(q, 1.11, 31)], '#fff')); poli(g, [iso(3.21, .12, 18), iso(3.21, 1, 18), iso(3.21, 1, 32), iso(3.21, .12, 32)], '#bfe6f2'); [.7, 2.5].forEach(a => { const [x, y] = iso(a, 1.11, 5); elipse(g, x, y, 6, 6.5, '#2a2a30'); elipse(g, x, y, 2.5, 2.8, '#cfd8dc'); }); });
+
+  const furgoneta = () => sprite('furgo', -40, -56, 120, 84, g => { caja(g, 0, .05, 5, 2.3, .95, 17, '#ffffff'); caja(g, 0, .05, 22, 1.75, .95, 11, '#ffffff'); franja(g, 2.3, 1, 8, 4, '#1b7a5e'); poli(g, [iso(1.12, 1.01, 23), iso(1.7, 1.01, 23), iso(1.7, 1.01, 31), iso(1.12, 1.01, 31)], '#9fd6ea'); poli(g, [iso(.12, 1.01, 23), iso(.98, 1.01, 23), iso(.98, 1.01, 31), iso(.12, 1.01, 31)], '#9fd6ea'); poli(g, [iso(1.76, .12, 22), iso(1.76, .93, 22), iso(1.76, .93, 32), iso(1.76, .12, 32)], '#bfe6f2'); g.save(); g.transform(1, .5, 0, 1, ...iso(.1, 1.02, 14.500)); g.fillStyle = '#1b7a5e'; g.font = "800 7px 'Baloo 2', sans-serif"; g.fillText('CENTRO DE DÍA', 0, 0, 52); g.restore(); [.5, 1.85].forEach(a => { const [x, y] = iso(a, 1.01, 5); elipse(g, x, y, 5.4, 5.8, '#2a2a30'); elipse(g, x, y, 2.2, 2.5, '#cfd8dc'); }); elipse(g, ...iso(2.32, .82, 13), 1.8, 1.8, '#f0b429'); });
 
   // ---------- Miniaturas ----------
   function miniatura(cv, clase, t) {
@@ -321,5 +337,5 @@ const Dibujo = (() => {
   // Retrato de un achaque para la tarjeta de presentación
   function achaque(cv, t) { cv.width = 260; cv.height = 260; const g = cv.getContext('2d'); g.scale(2.7, 2.7); const p = { id: 3, k: 'r', f: ['cardado', 'frio', 'croqueta', 'refran', 'nietitis'].includes(t) ? 1 : 0, dir: 1, look: { pelo: 'corto', tono: 0, ropa: 1, ayuda: '' }, ach: { t }, pac: t === 'cardado' ? 50 : 90 }; elipse(g, 48, 88, 26, 7, '#0002'); g.save(); g.translate(48, 88); g.scale(1.25, 1.25); const s = persona(p, false, 0); pega(g, s, 0, 0); aura(g, p, 0, 0, 1700, t === 'croqueta' ? 44 : 41); g.restore(); }
 
-  return { TW, TH, iso, inv, rombo, poli, elipse, linea, placa, pega, sprite, tono, caja, suelo, mundo, fijos, persona, aura, marcha, humo, gato, paloma, globo, cuentaCola, mancha, autobus, miniatura, cara, achaque, piezas, objeto, pared, VIP, SUELO };
+  return { TW, TH, iso, inv, rombo, poli, elipse, linea, placa, pega, sprite, tono, caja, suelo, mundo, fijos, persona, aura, marcha, humo, gato, paloma, globo, cuentaCola, mancha, autobus, furgoneta, miniatura, cara, achaque, piezas, objeto, pared, VIP, SUELO };
 })();
