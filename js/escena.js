@@ -1,9 +1,9 @@
 /* La escena: cámara, orden de pintado, luces, efectos y plano de obra */
 const Escena = (() => {
   'use strict';
-  const D = Dibujo, { SALAS, OBJETOS } = Datos, M = Motor;
+  const D = Dibujo, T = Terreno, { SALAS, OBJETOS } = Datos, M = Motor;
   const cam = { x: 0, y: 0, z: 1 }, est = { vw: 0, vh: 0, dpr: 1, tope: 3 };
-  let cv, g, S = null, capa = null, lista = [], mapaVisto = null, fx = [], temblor = 0, busT = 0, busFin = 1, ant = 0;
+  let cv, g, S = null, lista = [], mapaVisto = null, fx = [], temblor = 0, busT = 0, busFin = 1, ant = 0;
 
   // ---------- Cámara ----------
   const inicia = c => { cv = c; g = c.getContext('2d'); medir(); };
@@ -16,20 +16,19 @@ const Escena = (() => {
   const mirar = (x, y, z) => { [cam.x, cam.y] = D.iso(x, y); if (z) cam.z = z; limita(); };
   const zoomEn = (sx, sy, f) => { const [a, b] = aMundo(sx, sy); cam.z = Math.max(ZMIN, Math.min(ZMAX, cam.z * f)); const [c, d] = aMundo(sx, sy); cam.x += a - c; cam.y += b - d; limita(); };
   const encuadre = () => { const [x, y, w, h] = S.def.ed[0], an = (w + h) * D.TW, z = Math.min(1.25, Math.max(.5, est.vw / an * (est.vw < 700 ? 1.35 : .8))); mirar(x + w / 2, y + h / 2 + (est.vw < 700 ? 1.5 : 0), z); };
-  const pon = s => { if (S !== s) { S = s; mapaVisto = null; fx = []; busFin = 1; } };
+  const pon = s => { if (S !== s) { S = s; mapaVisto = null; T.limpia(); fx = []; busFin = 1; } };
 
   // ---------- Dónde y cómo se sienta cada cual ----------
   const DEPIE = { gim: 3, tablao: 7, gafas: 3, croq: 0, siesta: 3, huerto: 0 };
-  const luz = D.sprite('luz', -90, -60, 90, 60, c => { c.scale(1, .66); const r = c.createRadialGradient(0, 0, 4, 0, 0, 88); r.addColorStop(0, '#ffd98a'); r.addColorStop(1, '#ffd98a00'); c.fillStyle = r; c.fillRect(-90, -90, 180, 180); });
   const COL = { gasto: '#c2246c', cura: '#0f5a45', mal: '#c2246c', medio: '#8a5a00', diag: '#1f51a5', boom: '#c2246c', amor: '#e2402f' };
 
   function pinta(t, ui) {
     const dt = Math.min(.05, (t - ant) / 1000 || 0); ant = t; const { vw, vh, dpr } = est;
-    if (S.M !== mapaVisto) { capa = D.suelo(S, capa); lista = D.fijos(S); mapaVisto = S.M; }
+    if (S.M !== mapaVisto) { lista = D.fijos(S); mapaVisto = S.M; faros = null; }
     const tb = temblor > 0 ? (temblor -= dt, Math.sin(t / 18) * temblor * 9) : 0, z = cam.z * dpr;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#e8daac'; g.fillRect(0, 0, vw, vh); g.setTransform(z, 0, 0, z, vw / 2 * dpr - (cam.x + tb) * z, vh / 2 * dpr - (cam.y + tb * .6) * z);
-    const m = D.mundo(S); g.drawImage(capa, m.x0, m.y0, m.w, m.h);
-    const [x0, y0] = aMundo(0, 0), [x1, y1] = aMundo(vw, vh), fuera = (x, y) => x < x0 - 150 || x > x1 + 150 || y < y0 - 60 || y > y1 + 110, cerca = cam.z > .48, { sel, obra } = ui;
+    g.setTransform(z, 0, 0, z, vw / 2 * dpr - (cam.x + tb) * z, vh / 2 * dpr - (cam.y + tb * .6) * z);
+    const [x0, y0] = aMundo(0, 0), [x1, y1] = aMundo(vw, vh), fuera = (x, y) => x < x0 - 150 || x > x1 + 150 || y < y0 - 60 || y > y1 + 110, cerca = cam.z > .48, { sel, obra } = ui; T.pinta(S, g, x0 - 12, y0 - 12, x1 + 12, y1 + 12, cam.z, dpr);
+    const hor = M.hora(S); destellos(t, x0, y0, x1, y1); solPorVentanas(hor, x0, y0, x1, y1);
     for (const s of S.mugre) { const [x, y] = D.iso(s.x, s.y); if (!fuera(x, y)) D.pega(g, D.mancha(s.v), x, y); }
     if (sel && sel.k === 'lugar') { const o = M.lugar(S, sel.id); if (o) { g.globalAlpha = .4; D.rombo(g, o.x, o.y, o.w || 1, o.h || 1, '#f0b429'); g.globalAlpha = 1; } }
     if (ui.llevar) for (const o of S.salas) if (ui.llevar.vale(o)) { g.globalAlpha = .3 + .12 * Math.sin(t / 160); D.rombo(g, o.x, o.y, o.w, o.h, '#2aa56f'); g.globalAlpha = 1; }
@@ -54,8 +53,9 @@ const Escena = (() => {
       const c = S.cd, bx = M.parada(S).x + 2.4, e = c.T - c.t; let x = bx; if (c.est === 'ruta') { if (e < 1.5) x = bx + e * e * 9; else if (c.t < 1.5) x = bx - c.t * c.t * 11; else x = null; }
       if (x != null) for (let j = 0; j < S.cd.vans; j++) h(x + j * 2.7, S.def.H - 1.65, (a, b) => D.pega(g, D.furgoneta(), a, b), x + j * 2.7 + 2 + S.def.H);
     }
+    coches(t, h);
     V.sort((a, b) => a.k - b.k); let i = 0;
-    for (const o of lista) { while (i < V.length && V[i].k < o.k) V[i++].f(); if (o.x > x0 - 170 && o.x < x1 + 170 && o.y > y0 - 130 && o.y < y1 + 130) { D.pega(g, o.s, o.x, o.y); if (o.sala && o.sala.cola.length) D.pega(g, D.cuentaCola(o.sala.cola.length), o.x, o.y - 24); } }
+    for (const o of lista) { while (i < V.length && V[i].k < o.k) V[i++].f(); const os = o.s; if (o.x + os.x0 < x1 && o.x + os.x0 + os.w > x0 && o.y + os.y0 < y1 + 40 && o.y + os.y0 + os.h > y0) { if (o.sala) { if (cam.z > .5 || o.sala.cola.length > 3) { const q = Math.max(1, Math.min(1.7, .78 / cam.z)); g.drawImage(o.s.c, o.x + o.s.x0 * q, o.y + o.s.y0 * q, o.s.w * q, o.s.h * q); } } else D.pega(g, o.s, o.x, o.y); if (o.sala && o.sala.cola.length) D.pega(g, D.cuentaCola(o.sala.cola.length), o.x, o.y - 24); } }
     while (i < V.length) V[i++].f();
 
     // máquinas en marcha, averías y nube de obra
@@ -64,10 +64,10 @@ const Escena = (() => {
       L.forEach((s, j) => { const c = M.punto(o, s), [a, b] = D.iso(c.x, c.y); if (fuera(a, b)) return; if (o.rota) return D.humo(g, a, b - 20, t + j * 400, true); if (o.uso > 74) D.humo(g, a + 12, b - 28, t, false); const p = o.occ[j] && M.quien(S, o.occ[j]), e = o.pocc[j] && M.quien(S, o.pocc[j]); if (cerca && p && p.est === 'usa' && e && e.est === 'usa') D.marcha(g, o.t, a, b, t); });
       if (o.rota) { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 58 + Math.sin(t / 200) * 3); D.pega(g, D.globo('obra'), a, b); }
     }
+    if (cerca) for (const o of S.salas) { const f = M.mueblesDe(o).fx; if (f.length) for (const q of f) { const c = M.punto(o, [q[1], q[2]]), [a, b] = D.iso(c.x, c.y, q[3]); if (!fuera(a, b)) ambiente(q[0], o, a, b, t); } }
     if (S.coc.olor > 0) for (const o of S.salas) if (o.t === 'cocina' || o.t === 'despensa') { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 26); D.humo(g, a, b, t, false, '#8fae3f'); }
     if (S.asc.rota) for (const o of S.objs) if (o.t === 'ascensor') { const [a, b] = D.iso(o.x + .5, o.y + .5, 56 + Math.sin(t / 200) * 3); D.humo(g, a, b + 40, t, true); D.pega(g, D.globo('obra'), a, b); }
-    luces(hora, x0, y0, x1, y1); if (S.hoguera > 0) { const [a, b] = D.iso(M.parada(S).x + 6, S.def.H - 4.4, 16); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 + Math.sin(t / 90) * .06; D.pega(g, luz, a, b); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-    if (S.apagon > 0) oscuro(t, x0, y0, x1, y1);
+    iluminar(t, hora, x0, y0, x1, y1); cielo(t, hora, x0, y0, x1, y1);
     if (S.fiesta > 0) { farolillos(t); adornos(S.tema, t, x0, y0, x1, y1, M.esNoche(S) || hora > 19.5); }
     if (S.levante > 0) { g.strokeStyle = '#fff9'; g.lineWidth = 1.6 / cam.z; g.beginPath(); for (let j = 0; j < 30; j++) { const a = x0 + ((j * 137 + t * .55) % (x1 - x0 + 200)) - 100, b = y0 + (j * 71 % 100) / 100 * (y1 - y0); g.moveTo(a, b); g.quadraticCurveTo(a + 30, b - 6, a + 64, b + 10); } g.stroke(); }
     if (S.def.tiempo && M.estacion(S) === 'frio') { g.fillStyle = '#ffffffcc'; for (let j = 0; j < 40; j++) { const q = 2 / cam.z, a = x0 + ((j * 97 + Math.sin(t / 900 + j) * 30 + t * .012) % (x1 - x0)), b = y0 + ((j * 53 + t * (.03 + j % 5 * .006)) % (y1 - y0)); g.fillRect(a, b, q, q); } }
@@ -81,12 +81,6 @@ const Escena = (() => {
     for (const p of L.slice(0, 24)) { const [a, b] = aPantalla(p.x, p.y, 10); if (a > 0 && a < vw && b > 70 && b < vh - 74) continue; const dx = a - cx, dy = b - cy, q = Math.min(dx ? ((dx > 0 ? x1 : x0) - cx) / dx : 9, dy ? ((dy > 0 ? y1 : y0) - cy) / dy : 9), u = cx + dx * q, v = cy + dy * q; if (ya.some(([m, n]) => Math.hypot(m - u, n - v) < 34)) continue; ya.push([u, v]); if (ya.length > 6) break; g.save(); g.translate(u, v); D.elipse(g, 0, 0, 16, 16, '#f0b429'); g.rotate(Math.atan2(dy, dx)); const k = Math.sin(t / 150) * 2; D.poli(g, [[9 + k, 0], [-4 + k, -8], [-4 + k, 8]], '#142f27'); g.restore(); }
   }
 
-  // Apagón: solo se ve lo que alumbran las linternas de la plantilla y las chispas de los cuadros
-  let velo = null; function oscuro(t, x0, y0, x1, y1) {
-    velo = velo || document.createElement('canvas'); const w = Math.ceil(est.vw / 3), hh = Math.ceil(est.vh / 3); if (velo.width !== w || velo.height !== hh) { velo.width = w; velo.height = hh; } const q = velo.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, hh); q.fillStyle = 'rgba(9,13,38,.84)'; q.fillRect(0, 0, w, hh); q.globalCompositeOperation = 'destination-out';
-    const foco = (x, y, r) => { const [a, b] = aPantalla(x, y, 16), k = r * cam.z / 3, u = a / 3, v = b / 3, z = q.createRadialGradient(u, v, 0, u, v, k); z.addColorStop(0, '#000'); z.addColorStop(.5, '#000c'); z.addColorStop(1, '#0000'); q.fillStyle = z; q.fillRect(u - k, v - k, k * 2, k * 2); }; for (const e of S.plant) if (e.est !== 'fuera') foco(e.x, e.y, 78 + Math.sin(t / 300 + e.id) * 5); for (const p of S.puntos) foco(p.x, p.y, 62 + Math.sin(t / 70 + p.id) * 7);
-    g.drawImage(velo, x0, y0, x1 - x0, y1 - y0); for (const p of S.puntos) { const [a, b] = D.iso(p.x, p.y); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 20 + Math.sin(t / 170) * 2, 10, 0, 0, 7); g.stroke(); D.pega(g, D.punto(p.t, Math.floor(t / 90 + p.id) & 3), a, b); }
-  }
   // Cada fiesta cae del cielo a su manera
   const LLUVIA = { carnaval: ['#e2402f', '#f0b429', '#1f51a5', '#2aa56f', '#c2246c'], reyes: ['#f0b429', '#ffffff'], cumple: ['#f08bb0', '#f0b429', '#7cc6e0'], boda: ['#ffffff', '#f7c5d6', '#f08bb0'], verbena: ['#e2402f', '#1f51a5', '#f0b429'], feria: ['#e2402f', '#ffffff', '#f0b429'], uvas: ['#f0b429', '#ffe28a', '#ffffff'], castanas: ['#c97f1e', '#a9713a'], torrijas: ['#f0c777', '#d99a2b'] };
   function adornos(k, t, x0, y0, x1, y1, noche) {
@@ -101,7 +95,7 @@ const Escena = (() => {
     }
     if (o && !st) { sent = DEPIE[o.t] == null && o.t !== 'termas' || o.t === 'siesta' || o.t === 'bano'; alz = DEPIE[o.t] || 0; } if (o && st) sent = o.t === 'pers' || o.t === 'aula'; if (st && p.acc === 'descansa' && p.est === 'usa') sent = true;
     const paso = p.est === 'anda' || p.anda ? Math.floor(p.paso) & 3 : p.ach && p.ach.t === 'compas' && !sent ? Math.floor(t / 130) & 3 : 0, tem = p.ach && p.ach.t === 'frio' ? Math.sin(t / 22 + p.id) * .8 : 0, y = b - alz, spr = D.persona(p.noc ? { ...p, disf: 'dormir' } : p, sent, paso);
-    if (o && o.t === 'termas' && !st) { g.save(); g.beginPath(); g.rect(a - 24, y - 110, 48, 96); g.clip(); D.pega(g, spr, a, y - 4); g.restore(); } else D.pega(g, spr, a + tem, y);
+    if (o && o.t === 'termas' && !st) { g.save(); g.beginPath(); g.rect(a - 24, y - 110, 48, 96); g.clip(); D.pega(g, spr, a, y - 4); g.restore(); } else { const an = p.est === 'anda' || p.anda, f = t / 1000 * 9 + p.id; g.save(); g.translate(a + tem, y - (an ? Math.abs(Math.sin(f)) * 1.5 : 0)); if (an) g.rotate(Math.sin(f) * .045); else g.scale(1, 1 + Math.sin(t / 620 + p.id * 1.7) * .012); D.pega(g, spr, 0, 0); g.restore(); }
     if (sel && sel.id === p.id) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 13, 7, 0, 0, 7); g.stroke(); }
     if (p.sosp) D.humo(g, a + 6, b - 24, t, false, '#8fae3f'); if (p.k === 'f') { const q = p.sosp ? 'bano' : p.tipo === 'hija' && p.acc === 'visita' && p.charla < 2 ? 'pregunta' : p.tipo === 'yerno' && p.pac < 9 ? 'reloj' : ''; if (p.sosp) { g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); } if (q && (cerca || p.sosp)) globos.push([a, y - (sent ? 36 : 42), q]); return; }
     const alto = sent ? 34 : 41; if (p.bar > 0 && !st) { globos.push([a, y - alto - 2 + Math.sin(t / 120) * 2, 'bano']); g.strokeStyle = '#8fae3f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; } if (st && p.pregunta > 0) { p.pregunta -= .016; globos.push([a, y - 42, 'pregunta']); return; } if (p.bos) { globos.push([a, y - alto - 2 + Math.sin(t / 150) * 2, 'bosteza']); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 15, 8, 0, 0, 7); g.stroke(); return; }
@@ -110,12 +104,51 @@ const Escena = (() => {
     let q = ''; if (!st) { if (p.acc === 'viaje') q = 'mochila'; else if (p.falta) q = 'falta'; else if (p.pide && !p.atiende || p.atiende) q = 'cuida'; else if (p.sat < 36 && !p.ach) q = 'enfado'; else if (p.est === 'usa' && p.acc === 'come') q = 'come'; } else if (p.acc === 'viaje') q = 'mochila'; else if (p.acc === 'descansa' && p.est === 'usa') q = 'cafe'; else if (['limpia', 'riega', 'arregla'].includes(p.acc) && p.est === 'usa') q = 'obra';
     if (q && (cerca || q === 'enfado')) globos.push([a - (p.ach && !st ? 14 : 0), y - alto - (p.ach && !st ? -4 : 1), q]);
   }
-  function luces(hora, x0, y0, x1, y1) {
-    const n = hora < 6 ? .36 : hora < 8 ? .36 * (8 - hora) / 2 : hora > 22 ? .36 : hora > 19 ? .36 * (hora - 19) / 3 : 0; if (n < .01) return;
-    g.fillStyle = `rgba(22,34,92,${n})`; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = n * .75;
-    for (const o of S.objs) if (o.t === 'farola' || o.t === 'mostrador') { const [a, b] = D.iso(o.x + .5, o.y + .5, o.t === 'farola' ? 40 : 10); D.pega(g, luz, a, b); }
-    for (const o of S.salas) if (o.t !== 'dorm') { const [a, b] = D.iso(o.x + o.w / 2, o.y + o.h / 2, 10); D.pega(g, luz, a, b); }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // ---------- Luz: cada hora tiene la suya ----------
+  const HORAS = [[0, 78, 92, 168], [5.4, 78, 92, 168], [6.8, 226, 178, 190], [8.4, 255, 240, 220], [10.4, 255, 255, 255], [16.8, 255, 255, 255], [18.6, 255, 228, 186], [20, 248, 190, 160], [21.2, 166, 134, 190], [22.4, 78, 92, 168], [24, 78, 92, 168]];
+  const tinte = h => { let i = 0; while (i < HORAS.length - 2 && HORAS[i + 1][0] < h) i++; const a = HORAS[i], b = HORAS[i + 1], q = (h - a[0]) / (b[0] - a[0] || 1); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * q); }, nocheDe = h => h < 5.5 ? 1 : h < 8 ? (8 - h) / 2.5 : h < 18.6 ? 0 : h < 21.6 ? (h - 18.6) / 3 : 1;
+  const foco = D.sprite('foco', -64, -64, 64, 64, c => { const r = c.createRadialGradient(0, 0, 0, 0, 0, 64); [[0, 1], [.25, .74], [.5, .36], [.75, .1], [1, 0]].forEach(([p, a]) => r.addColorStop(p, `rgba(255,214,140,${a})`)); c.fillStyle = r; c.fillRect(-64, -64, 128, 128); }, 1);
+  let velo = null, faros = null;
+  // Mapa de luces: se pinta en pequeño y se multiplica sobre la escena
+  function iluminar(t, hora, x0, y0, x1, y1) {
+    const apa = S.apagon > 0, n = apa ? 1 : nocheDe(hora), am = apa ? [26, 30, 66] : tinte(hora); if (!apa && am[0] > 253 && am[2] > 250) return; g.globalCompositeOperation = 'multiply';
+    if (n < .04 && !apa) { g.fillStyle = `rgb(${am.map(Math.round).join()})`; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.globalCompositeOperation = 'source-over'; return; } g.globalCompositeOperation = 'source-over';
+    const E = 4, w = Math.ceil(est.vw / E), hh = Math.ceil(est.vh / E); velo = velo || document.createElement('canvas'); if (velo.width !== w || velo.height !== hh) { velo.width = w; velo.height = hh; } const q = velo.getContext('2d'), z = cam.z / E; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.fillStyle = `rgb(${am.map(Math.round).join()})`; q.fillRect(0, 0, w, hh); q.setTransform(z, 0, 0, z, w / 2 - cam.x * z, hh / 2 - cam.y * z); q.globalCompositeOperation = 'lighter';
+    const luz = (a, b, r, k = 1) => { q.globalAlpha = k; q.drawImage(foco.c, a - r, b - r * .72, r * 2, r * 1.44); }, enc = (o, k) => { if (k < .03) return; const P = [D.iso(o.x, o.y + o.h), D.iso(o.x, o.y + o.h, 27), D.iso(o.x, o.y, 28), D.iso(o.x + o.w, o.y, 27), D.iso(o.x + o.w, o.y), D.iso(o.x + o.w, o.y + o.h)]; if (P[1][0] > x1 || P[3][0] < x0 || P[2][1] > y1 || P[5][1] < y0) return; q.globalAlpha = k; q.beginPath(); P.forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); q.closePath(); q.fill(); };
+    if (apa) { for (const e of S.plant) if (e.est !== 'fuera') { const [a, b] = D.iso(e.x, e.y, 14); luz(a, b, 92 + Math.sin(t / 300 + e.id) * 5); luz(a, b, 50, .7); } for (const p of S.puntos) { const [a, b] = D.iso(p.x, p.y, 14); luz(a, b, 80 + Math.sin(t / 70 + p.id) * 9); } }
+    else {
+      const tarde = hora > 12 ? hora : hora + 24; q.fillStyle = `rgb(${[255 - am[0], 236 - am[1], 212 - am[2]].map(v => Math.max(0, Math.round(v))).join()})`; for (const [x, y, w, h] of M.rects(S)) enc({ x, y, w, h }, tarde < 23.4 ? .5 : .26);
+      for (const o of S.salas) { if (SALAS[o.t].fuera) continue; const hay = o.occ.some(x => x) || o.pocc.some(x => x), ap = 21.3 + (o.id * 7 % 10) / 7; enc(o, o.t === 'dorm' ? tarde < ap ? .5 : 0 : hay ? .62 : tarde < 23 ? .45 : .1); }
+      for (const o of S.objs) if (o.t === 'farola') { const [a, b] = D.iso(o.x + .5, o.y + .5, 4); luz(a, b, 125, n); luz(a, b - 26, 40, n); } else if (o.t === 'mostrador') { const [a, b] = D.iso(o.x + .5, o.y + .5, 14); luz(a, b, 90, n * .8); }
+      const pa = M.parada(S), [a, b] = D.iso(pa.x + 1.6, S.def.H - 2.7, 20); luz(a, b, 70, n * .7); if (S.hoguera > 0) { const [a, b] = D.iso(M.parada(S).x + 6, S.def.H - 4.4, 14), k = 1 + Math.sin(t / 90) * .06; luz(a, b, 210 * k, 1); luz(a, b, 110 * k, 1); } if (S.ambu > 0 && Math.floor(t / 180) & 1) { const [a, b] = D.iso(pa.x - 3, S.def.H - 1.2, 20); luz(a, b, 90, .8); }
+      for (const [a, b, r] of autos) luz(a, b, r, n);
+    }
+    q.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(velo, x0, y0, x1 - x0, y1 - y0);
+    if (!apa && n > .2) { g.globalCompositeOperation = 'lighter'; for (const o of S.objs) if (o.t === 'farola') { const [a, b] = D.iso(o.x + .5, o.y + .5, 30); g.globalAlpha = n * .5; g.drawImage(foco.c, a - 26, b - 26, 52, 52); } g.globalAlpha = 1; } g.globalCompositeOperation = 'source-over';
+    if (apa) for (const p of S.puntos) { const [a, b] = D.iso(p.x, p.y); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(a, b, 20 + Math.sin(t / 170) * 2, 10, 0, 0, 7); g.stroke(); D.pega(g, D.punto(p.t, Math.floor(t / 90 + p.id) & 3), a, b); }
+  }
+  // El sol entra por las ventanas y se va moviendo con las horas
+  function solPorVentanas(h, x0, y0, x1, y1) {
+    const V = lista.ventanas; if (!V || S.apagon > 0 || h < 7.5 || h > 20) return; const a = Math.min(1, (h - 7.5) / 2, (20 - h) / 2) * .42, dx = (13.500 - h) * .1; g.fillStyle = h > 17.500 ? `rgba(255,190,110,${a})` : `rgba(255,243,190,${a})`; g.beginPath();
+    for (const [l, x, y] of V) { const [p, q] = D.iso(x, y); if (p < x0 - 60 || p > x1 + 60 || q < y0 - 60 || q > y1 + 40) continue; for (const [u, v] of [[.2, .49], [.53, .82]]) { const P = l === 'n' ? [[x + u, y + .06], [x + v, y + .06], [x + v + dx, y + .98], [x + u + dx, y + .98]] : [[x + .06, y + v], [x + .06, y + u], [x + .98, y + u + dx * .5], [x + .98, y + v + dx * .5]]; P.forEach((c, i) => { const s = D.iso(...c); i ? g.lineTo(...s) : g.moveTo(...s); }); g.closePath(); } } g.fill();
+  }
+  // Brillos en el agua
+  function destellos(t, x0, y0, x1, y1) { if (!T.conAgua(S) || cam.z < .3) return; g.fillStyle = '#ffffff'; for (let j = 0; j < 44; j++) { const c = t / 1500 + j * .37, n = Math.floor(c), q = c - n, a = x0 + D.alea(j, n) * (x1 - x0), b = y0 + D.alea(n, j + 9) * (y1 - y0), [x, y] = D.inv(a, b); if (!T.agua(S, x, y)) continue; const r = Math.sin(q * 3.14); g.globalAlpha = r * .8; g.beginPath(); g.ellipse(a, b, 5 * r + 1, 1.100, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  // Sombras de nubes, pájaros y mariposas
+  const nube = D.sprite('nube', -200, -90, 200, 90, c => { for (const [x, y, r] of [[-90, 10, 74], [-20, -12, 86], [60, 6, 82], [120, 22, 58]]) { c.save(); c.translate(x, y); c.scale(1, .55); const q = c.createRadialGradient(0, 0, 4, 0, 0, r); q.addColorStop(0, 'rgba(38,28,84,.5)'); q.addColorStop(1, 'rgba(38,28,84,0)'); c.fillStyle = q; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); } }, .5);
+  function cielo(t, hora, x0, y0, x1, y1) {
+    const n = nocheDe(hora); if (S.apagon > 0) return; if (n < .5) { const PX = 1900, PY = 1250; g.globalAlpha = .3 * (1 - n * 2); for (let k = 0; k < 4; k++) { const bx = k * 523 + t * (.011 + k * .002), by = k * 337 + t * .004, e = 1.5 + (k % 3) * .4; for (let i = Math.floor((x0 - 400 - bx) / PX); i <= (x1 + 400 - bx) / PX; i++) for (let j = Math.floor((y0 - 200 - by) / PY); j <= (y1 + 200 - by) / PY; j++) { const a = bx + i * PX, b = by + j * PY; if (a > x0 - 400 && a < x1 + 400 && b > y0 - 200 && b < y1 + 200) g.drawImage(nube.c, a - 200 * e, b - 90 * e, 400 * e, 180 * e); } } g.globalAlpha = 1; }
+    if (n < .6 && cam.z < 1.3) { const q = (t / 21000) % 1; if (q < .55) { const v = Math.floor(t / 21000), c = q / .55, e = 1 / Math.max(.6, cam.z), a = x0 - 80 + (x1 - x0 + 160) * (v % 2 ? c : 1 - c), b = y0 + (y1 - y0) * (.2 + D.alea(v, 3) * .5) + Math.sin(c * 9) * 14; for (let i = 0; i < 5; i++) { const u = a - (v % 2 ? 1 : -1) * (Math.abs(i - 2) * 17) * e, w = b + (i - 2) * 13 * e, f = Math.sin(t / 110 + i * 1.3) * 5 * e; g.strokeStyle = '#26164a22'; g.lineWidth = 2 * e; g.beginPath(); g.moveTo(u - 7 * e + 26 * e, w + 60 * e); g.lineTo(u + 26 * e, w + 62 * e); g.lineTo(u + 33 * e, w + 60 * e); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.200 * e; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(u - 8 * e, w - f); g.quadraticCurveTo(u - 3 * e, w - 2 * e, u, w); g.quadraticCurveTo(u + 3 * e, w - 2 * e, u + 8 * e, w - f); g.stroke(); } } }
+    if (n < .3 && cam.z > .8 && T.estacion(S) !== 0) for (let k = 0; k < 5; k++) { const W = S.def.W, H = S.def.H, cx = (k * 7.3 + 3) % W, cy = H - 5 - (k * 3 % 4), [a, b] = D.iso(cx + Math.sin(t / 2600 + k * 2) * 2, cy + Math.cos(t / 3100 + k) * 1.2, 16 + Math.sin(t / 500 + k) * 6); if (a < x0 || a > x1 || b < y0 || b > y1) continue; const f = Math.abs(Math.sin(t / 90 + k)) * 3.4 + .8, c = ['#f0b429', '#f08bb0', '#ffffff', '#7cc6e0', '#e2703a'][k]; D.elipse(g, a - f / 2, b, f, 3, c); D.elipse(g, a + f / 2, b, f, 3, c); D.elipse(g, a, b, .7, 3, '#33203f'); }
+  }
+  // Coches que pasan por la calle
+  let autos = []; const coche = c => D.sprite('coche' + c, -46, -40, 92, 62, q => { const w = Pincel; q.fillStyle = '#26164a40'; q.beginPath(); q.ellipse(24, 24, 40, 15, .46, 0, 7); q.fill(); w.caja(q, 0, .06, 4, 1.75, .78, 9, c, 'b'); w.caja(q, .45, .12, 13, .95, .66, 8.500, w.tono(c, 1) && '#dcecf3', 'b'); w.caja(q, .47, .13, 20.500, .9, .63, 1.500, c, 'b'); [[.55, .86], [1.02, 1.32]].forEach(([a, b]) => w.poli(q, [D.iso(a, .8, 14), D.iso(b, .8, 14), D.iso(b, .8, 20.500), D.iso(a, .8, 20.500)], '#5f8fa6')); w.poli(q, [D.iso(1.42, .18, 14), D.iso(1.42, .74, 14), D.iso(1.42, .74, 20), D.iso(1.42, .18, 20)], '#4d7a90'); [[.12], [.62]].forEach(([y]) => w.poli(q, [D.iso(1.765, y, 8), D.iso(1.765, y + .14, 8), D.iso(1.765, y + .14, 11), D.iso(1.765, y, 11)], '#e2402f')); [.38, 1.35].forEach(a => { const [x, y] = D.iso(a, .85, 4.500); D.elipse(q, x, y, 4.800, 5.200, '#26262e'); D.elipse(q, x, y, 2.300, 2.600, '#cfd8dc'); }); }, undefined, Pincel.borde('#2c1a3a66', .55));
+  function coches(t, h) { autos = []; const { W, H } = S.def, L = W + 40; for (let k = 0; k < 3; k++) { const P = [23000, 31000, 41000][k], c = (t + k * 9000) / P, q = c - Math.floor(c); if (q > .5) continue; const x = W + 20 - q * 2 * L, y = H - .98, [a, b] = D.iso(x, y); h(x, y, (a, b) => D.pega(g, coche(['#e2402f', '#2f66bd', '#f0b429', '#5fae8c', '#f4f1ea'][(Math.floor(c) + k * 2) % 5]), a, b), x + y + 1.2); const [u, v] = D.iso(x - 1.6, y + .4, 4); autos.push([u, v, 62]); } }
+  // Lo que se mueve en cada sala: vapor, tambores, película
+  function ambiente(k, o, a, b, t) {
+    if (k === 'vapor') { if (o.pocc && !o.pocc.some(x => x)) return; for (let i = 0; i < 3; i++) { const q = (t / 1700 + i / 3 + o.id * .13) % 1; g.globalAlpha = .5 * (1 - q); D.elipse(g, a + Math.sin(t / 420 + i * 2) * 2.4, b - q * 22, 1.8 + q * 4.2, 1.5 + q * 3.4, '#ffffff'); } g.globalAlpha = 1; }
+    else if (k === 'giro') { const an = t / 260 + o.id; g.strokeStyle = '#ffffffcc'; g.lineWidth = 1.5; g.beginPath(); g.arc(a, b, 3.6, an, an + 1.6); g.stroke(); g.strokeStyle = '#c2246cbb'; g.beginPath(); g.arc(a, b, 2.6, an + 3, an + 4.2); g.stroke(); }
+    else if (k === 'cine') { if (!o.occ.some(x => x)) return; const m = Math.floor(t / 1400) % 4; g.globalAlpha = .32 + Math.sin(t / 70) * .08; D.elipse(g, a, b, 26, 15, ['#ffe28a', '#9fd6ea', '#f7c5d6', '#c5e4a8'][m]); g.globalAlpha = 1; }
   }
   function farolillos(t) { const [x, y, w, h] = S.def.ed[0], C = ['#e2402f', '#f0b429', '#1f51a5', '#2aa56f', '#c2246c']; const tira = (a, b) => { g.strokeStyle = '#33454d99'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i <= 48; i++) { const q = i / 48, [u, v] = D.iso(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 67 - Math.sin((q * 4 % 1) * 3.14) * 10); i ? g.lineTo(u, v) : g.moveTo(u, v); } g.stroke(); for (let i = 0; i <= 12; i++) { const q = i / 12, X = a[0] + (b[0] - a[0]) * q, Y = a[1] + (b[1] - a[1]) * q, [u, v] = D.iso(X, Y, 62 - Math.sin((q * 4 % 1) * 3.14) * 10 + Math.sin(t / 300 + i) * 1.5); D.elipse(g, u, v, 5, 6, C[i % 5]); D.elipse(g, u - 1.5, v - 2, 1.5, 1.5, '#ffffff99'); } }; tira([x, y + h], [x + w, y + h]); tira([x + w, y], [x + w, y + h]); tira([x, y + h / 2], [x + w, y + h / 2]); }
   function efectos(dt) {

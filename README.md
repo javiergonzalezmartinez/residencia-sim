@@ -16,6 +16,7 @@ También funciona sin conexión a un servidor: descarga el repositorio y abre `i
 - **Familias, cocina y centro de día:** visitas de domingo con reseña, menús y fechas de caducidad, y una furgoneta que trae cada mañana a la misma gente.
 - **Excursiones** a cuatro destinos. Eliges qué se lleva, resuelves lo que pase por el camino y vuelven con recuerdos para decorar.
 - **Fiestas y torneos** que se juegan: función del colegio, baile de la feria, doce uvas, bingo, petanca, dominó y duelo de croquetas. También hay cumpleaños, carnaval, hoguera de San Juan y bodas.
+- **Luz y estaciones:** amanece, atardece y se encienden las farolas. El sol entra por las ventanas y el jardín cambia con el mes.
 - **Imprevistos:** apagones, goteras, olas de calor, un mando a distancia perdido, palomas, inspecciones y un competidor que intenta llevarse a tu gente.
 - **Plantilla con carácter:** seis oficios, ocho manías, amistades, piques y turno de noche. Se puede coger a alguien y soltarlo donde haga falta.
 - **Para volver:** treinta vecinos con historia, veinticuatro logros, un reto distinto cada semana y un modo tranquilo sin quiebra.
@@ -39,6 +40,8 @@ Reme, la recepcionista, dice en cada momento qué hace falta. Al tocar su bocadi
 
 La partida se guarda sola en el navegador. No se envía nada a ningún sitio.
 
+![La misma casa cuando anochece](capturas/noche.jpg)
+
 ![La planta de arriba, con cine y biblioteca](capturas/planta.jpg)
 
 ![El juego en el móvil](capturas/movil.jpg)
@@ -52,7 +55,9 @@ JavaScript sin bibliotecas, sin compilar y sin imágenes: personajes, salas, ret
 | `js/datos.js`, `js/cosas.js` | Salas, achaques, pueblos, personajes, excursiones, logros y textos. Lo primero que tocar para añadir contenido |
 | `js/muebles.js` | Amuebla cada sala según su tamaño y la puerta |
 | `js/motor.js`, `js/vida.js` | Las reglas. No tocan la pantalla y se pueden ejecutar en Node |
-| `js/dibujo.js`, `js/escena.js` | Dibujo isométrico, cámara, luces y efectos |
+| `js/pincel.js` | Formas con volumen, materiales, sombras y contornos |
+| `js/dibujo.js`, `js/terreno.js` | Personas, salas y objetos; jardín, calle y campo, por trozos y a la resolución de la pantalla |
+| `js/escena.js` | Cámara, luz de cada hora, clima y efectos |
 | `js/retratos.js`, `js/pueblos.js` | Retratos de los personajes y mapa |
 | `js/musica.js` | Guitarra, palmas y sonidos |
 | `js/juegos.js` | Los minijuegos de fiestas y torneos |
